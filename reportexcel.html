@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CT LOS | Gestão da Frota</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+:root{--navy:#10234b;--blue:#174a9b;--red:#e51f3d;--orange:#e6a04a;--green:#26815f;--ink:#253246;--muted:#788397;--line:#e6eaf0;--bg:#f3f5f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--ink);padding:20px 24px}
+.wrap{width:100%;max-width:1600px;margin:auto}
+header{min-height:145px;border-radius:13px;background:linear-gradient(105deg,#0d2045,#142e61 57%,#234b7c);display:flex;align-items:center;justify-content:space-between;overflow:hidden;position:relative;color:white;padding:18px 28px;box-shadow:0 5px 18px #10234b20}
+.brand{display:flex;align-items:center;gap:22px;z-index:2;position:relative;max-width:75%}
+.logo{width:220px;height:100px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo img{width:100%;height:100%;object-fit:contain}
+.kicker{font-size:10px;letter-spacing:1.5px;color:#d3dced;font-weight:bold;margin-bottom:8px}
+.headline{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+.headline h1{font-size:30px;margin:0;letter-spacing:-.5px}
+.hub{background:#e51f3d;padding:9px 13px;border-radius:7px;font-size:16px;font-weight:bold}
+.redline{height:3px;width:44px;background:#e51f3d;margin-top:10px}
+.truck{position:absolute;top:0;right:0;width:48%;height:100%;background:linear-gradient(90deg,#10234b 0%,rgba(16,35,75,.78) 12%,rgba(16,35,75,.30) 42%,rgba(16,35,75,.08) 100%),url('https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=2400&q=95') center 55%/cover no-repeat;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%);pointer-events:none}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:15px 0;background:white;border:1px solid var(--line);border-radius:10px;padding:12px}
+button,.filebtn{border:0;border-radius:6px;padding:10px 13px;font-size:11px;font-weight:bold;cursor:pointer;background:#edf2f8;color:#34445c}
+button.primary,.filebtn{background:var(--blue);color:white}
+button:hover,.filebtn:hover{filter:brightness(.95)}
+input[type=file]{display:none}
+.msg{font-size:11px;color:var(--muted);margin-left:auto}
+.client-filter{display:flex;align-items:center;gap:8px;padding:5px 10px;background:#f3f6fa;border:1px solid #dce4ef;border-radius:7px}
+.client-filter label{color:#34445c;font-size:11px;font-weight:bold;white-space:nowrap}
+.client-filter select,.client-filter input{min-width:145px;max-width:280px;border:1px solid #cbd6e3;border-radius:5px;padding:8px 10px;color:#253246;background:white;font-size:11px;font-weight:bold;outline:none}
+.date-filter input{min-width:125px;width:135px}
+.report{background:white;border:1px solid var(--line);border-radius:13px;padding:24px;box-shadow:0 5px 20px #10234b0b}
+.summary-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:3px 0 9px;font-size:15px;font-weight:bold;color:#1d2736}
+.datepill{background:#647b9e;color:white;border-radius:6px;padding:7px 11px;font-size:11px}
+.totalpill{border:1px solid #dce1e9;border-radius:20px;padding:7px 12px;font-size:11px;white-space:nowrap}
+.bar{height:13px;border-radius:20px;overflow:hidden;background:#e8edf4;display:flex;margin-bottom:16px}
+.bar span{height:100%}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:22px}
+.card{min-height:82px;border:1px solid #e8ebef;border-left:4px solid var(--blue);border-radius:8px;display:flex;align-items:center;padding:13px 17px;gap:14px;background:linear-gradient(100deg,#f7faff,#fff);box-shadow:0 2px 5px #13264b08}
+.card.att{border-left-color:var(--orange);background:linear-gradient(100deg,#fffaf2,#fff)}
+.card.off{border-left-color:var(--red);background:linear-gradient(100deg,#fff6f7,#fff)}
+.num{font-size:38px;line-height:1;font-weight:bold;color:var(--blue)}
+.att .num{color:#d8953d}.off .num{color:#cf2944}
+.card-label{font-size:13px;font-weight:bold;color:#303b4b}
+.percent{margin-left:auto;font-size:13px;font-weight:bold;color:#52647f}
+.att .percent{color:#c18a3e}.off .percent{color:#c63b50}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px;font-weight:bold;font-size:15px;color:#222d3d}
+.section-title small{font-size:11px;color:#8892a0;font-weight:normal}
+.tablebox{overflow-x:auto;border:1px solid #e1e6ee;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:700px}
+thead th{background:#142e5c;color:white;text-align:center;padding:13px 12px;font-size:11px;letter-spacing:.4px}
+thead th:first-child{text-align:left;width:36%}
+tbody td{padding:10px 12px;border-bottom:1px solid #e8ebef;text-align:center}
+tbody td:first-child{text-align:left}
+tbody tr:last-child td{border-bottom:0}
+.group td{font-weight:bold}
+.group.exec td{background:#eaf2fc;color:#234f96}
+.group.attention td{background:#fff7e9;color:#a9762e}
+.group.offline td{background:#fff0f2;color:#bd354a}
+.group td:first-child{border-left:4px solid var(--blue)}
+.group.attention td:first-child{border-left-color:var(--orange)}
+.group.offline td:first-child{border-left-color:var(--red)}
+.sub td:first-child{padding-left:30px;color:#4e5968}
+.total-col{background:#edf2fa!important;font-weight:bold;border-left:1px solid #bfcce0;border-right:1px solid #bfcce0}
+thead .total-col{background:#193c79!important;color:white}
+.grand td{background:#10234b;color:white;font-size:15px;font-weight:bold;padding:13px 12px}
+.grand td.total-col{background:var(--red)!important;color:white;border:2px solid #f05a6e}
+footer{border-top:1px solid #e4e8ee;margin-top:17px;padding-top:11px;display:flex;justify-content:space-between;font-size:10px;font-weight:bold;color:#3d4654}
+footer span:last-child{font-weight:normal;color:#7c8794}
+.history{margin-top:15px;background:white;border:1px solid var(--line);border-radius:10px;padding:16px}
+.history h3{font-size:13px;margin:0 0 12px}
+.historygrid{display:grid;grid-template-columns:1fr 1.5fr auto auto;gap:9px}
+.history input,.history select{width:100%;border:1px solid var(--line);padding:10px;border-radius:6px;font-size:11px}
+.historylist{max-height:150px;overflow:auto;margin-top:10px}
+.item{display:flex;justify-content:space-between;gap:10px;padding:9px;border-bottom:1px solid #edf0f4;font-size:11px;cursor:pointer}
+.item:hover{background:#f5f8fc}
+.distribution{margin-top:20px;background:#e6f3fa;border:1px solid #d5e8f2;border-radius:10px;overflow:hidden;color:#0c3857;box-shadow:0 5px 18px #10234b0b}
+.dist-header{min-height:115px;display:flex;align-items:center;gap:22px;padding:18px 26px;border-bottom:4px solid #d4e7f1;background:#e6f3fa}
+.dist-logo{width:210px;height:72px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dist-logo img{width:100%;height:100%;object-fit:contain}
+.dist-divider{width:2px;height:72px;background:#0c3857;flex-shrink:0}
+.dist-heading h2{font-size:25px;line-height:1.05;text-transform:uppercase;letter-spacing:.2px;margin:0 0 8px;color:#0b3656;font-weight:800}
+.dist-period{font-size:14px;font-weight:bold;color:#163f5c;display:flex;align-items:center;gap:9px}
+.dist-period:before{content:"▦";font-size:18px}
+.dist-content{padding:25px 28px 18px}
+.dist-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:25px}
+.dist-kpi{min-height:112px;border:1px solid #d5e4ed;border-radius:10px;padding:15px 17px;background:#fff;position:relative;overflow:hidden;box-shadow:0 3px 9px #173e5910}
+.dist-kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:#104b70}
+.dist-kpi.att:before{background:#ff9d00}.dist-kpi.off:before{background:#dc092c}.dist-kpi.total:before{background:#174a9b}
+.dist-kpi-label{display:block;font-size:11px;letter-spacing:.65px;font-weight:800;text-transform:uppercase;color:#607b8d;margin-bottom:10px}
+.dist-kpi-value{display:block;font-size:36px;line-height:1;font-weight:900;letter-spacing:-1px;color:#104b70;font-variant-numeric:tabular-nums}
+.dist-kpi.att .dist-kpi-value{color:#d98700}.dist-kpi.off .dist-kpi-value{color:#d51c38}.dist-kpi.total .dist-kpi-value{color:#174a9b}
+.dist-kpi-sub{display:block;margin-top:8px;font-size:12px;font-weight:bold;color:#72889a}
+.dist-chart-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:5px 0 13px}
+.dist-chart-heading strong{font-size:15px;color:#123e5b}
+.dist-chart-heading span{font-size:11px;color:#6c8799}
+.chart-wrap{width:100%;position:relative}
+#distributionChart{display:block;width:100%;height:460px}
+.dist-legend{display:flex;justify-content:center;align-items:center;gap:32px;flex-wrap:wrap;padding:15px 0 8px}
+.legend-item{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:bold;color:#0d3e60}
+.legend-dot{width:15px;height:15px;border-radius:4px}
+.legend-exec{background:#104b70}.legend-att{background:#ff9d00}.legend-off{background:#dc092c}
+.dist-footer{min-height:90px;background:#0b456d;color:white;display:flex;align-items:center;justify-content:center;gap:20px;padding:15px 20px}
+.dist-clock{font-size:30px;font-weight:normal}
+.dist-footer-divider{height:42px;width:2px;background:#dceaf2}
+.dist-total-label{font-size:14px;font-weight:bold}
+.dist-total-number{background:#ed1737;color:#fff;border-radius:8px;padding:7px 16px;font-size:32px;line-height:1.15;font-weight:900;min-width:85px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 3px 9px #061d3280}
+.dist-total-unit{font-size:13px;letter-spacing:.5px;font-weight:bold}
+.dist-empty{height:460px;display:flex;align-items:center;justify-content:center;text-align:center;color:#66839a;font-size:14px;font-weight:bold;padding:20px}
+.dist-actions{display:flex;justify-content:flex-end;gap:8px;padding:11px 16px;background:#dcecf5}
+.dist-actions button{background:#0b456d;color:white}
+.flash-report{margin-top:22px;background:#fff;border:1px solid #dce3ec;border-radius:12px;overflow:hidden;box-shadow:0 6px 22px #10234b0d}
+.flash-header{background:linear-gradient(110deg,#10234b,#174a83);color:white;padding:25px 30px;display:flex;align-items:center;justify-content:space-between;gap:20px;position:relative;overflow:hidden}
+.flash-header:after{content:"";position:absolute;width:300px;height:300px;border:35px solid #ffffff0b;border-radius:50%;right:8%;top:-190px}
+.flash-brand{display:flex;align-items:center;gap:20px;position:relative;z-index:1}
+.flash-brand img{width:170px;height:65px;object-fit:contain}
+.flash-brand-divider{height:62px;width:2px;background:#ffffff65}
+.flash-title h2{font-size:25px;line-height:1.15;margin:0 0 7px;letter-spacing:.3px}
+.flash-title p{font-size:11px;color:#c9d7ea;margin:0;letter-spacing:1px;font-weight:bold}
+.flash-date{position:relative;z-index:1;text-align:right;font-size:11px;color:#d8e3f1;line-height:1.7}
+.flash-date strong{display:block;font-size:14px;color:white}
+.flash-body{padding:25px 28px 22px}
+.flash-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px}
+.flash-section-heading h3{font-size:15px;color:#1c2d46;margin:0}
+.flash-section-heading span{font-size:10px;color:#8491a3}
+.flash-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:25px}
+.flash-kpi{border:1px solid #e3e8ef;border-radius:9px;padding:17px 18px;min-height:115px;position:relative;overflow:hidden;background:#fff}
+.flash-kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:#174a9b}
+.flash-kpi.exec:before{background:#174a9b}
+.flash-kpi.att:before{background:#e6a04a}
+.flash-kpi.off:before{background:#e51f3d}
+.flash-kpi.total:before{background:#10234b}
+.flash-kpi-label{font-size:10px;font-weight:bold;letter-spacing:.8px;color:#7c899b;text-transform:uppercase}
+.flash-kpi-value{display:block;font-size:36px;font-weight:900;line-height:1.1;margin:10px 0 5px;color:#174a9b;font-variant-numeric:tabular-nums}
+.flash-kpi.att .flash-kpi-value{color:#c4862e}
+.flash-kpi.off .flash-kpi-value{color:#d52b45}
+.flash-kpi.total .flash-kpi-value{color:#10234b}
+.flash-kpi-sub{font-size:11px;color:#78869a;font-weight:bold}
+.flash-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:17px;margin-bottom:22px}
+.flash-panel{border:1px solid #e5e9ef;border-radius:9px;padding:17px;background:#fff;min-width:0}
+.flash-panel h3{font-size:13px;color:#253a58;margin:0 0 15px}
+.flash-status-row{display:grid;grid-template-columns:125px 1fr 55px;align-items:center;gap:10px;margin:15px 0}
+.flash-status-name{font-size:11px;font-weight:bold;color:#536176}
+.flash-track{height:13px;background:#edf1f6;border-radius:20px;overflow:hidden}
+.flash-fill{height:100%;border-radius:20px;min-width:0}
+.flash-fill.exec{background:#174a9b}
+.flash-fill.att{background:#e6a04a}
+.flash-fill.off{background:#e51f3d}
+.flash-status-value{text-align:right;font-size:11px;font-weight:bold;color:#253246}
+.flash-status-value small{display:block;color:#8994a4;font-weight:normal;margin-top:2px}
+.flash-unit-table{width:100%;min-width:0;border-collapse:collapse;font-size:11px}
+.flash-unit-table th{background:#142e5c;color:white;padding:11px 8px;text-align:center;font-size:10px}
+.flash-unit-table th:first-child{text-align:left}
+.flash-unit-table td{padding:12px 8px;border-bottom:1px solid #edf0f4;text-align:center;color:#354258}
+.flash-unit-table td:first-child{text-align:left;font-weight:bold}
+.flash-unit-table tr:last-child td{font-weight:bold;background:#edf2fa;border-bottom:0}
+.flash-insight{border:1px solid #e2e8ef;border-radius:9px;padding:17px 19px;background:#f8fafc;margin-bottom:20px}
+.flash-insight h3{margin:0 0 12px;font-size:13px;color:#253a58}
+.flash-insight-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.flash-insight-item{border-left:3px solid #174a9b;padding:7px 11px;background:white;border-radius:4px;min-height:66px}
+.flash-insight-item.warning{border-left-color:#e6a04a}
+.flash-insight-item.danger{border-left-color:#e51f3d}
+.flash-insight-item strong{display:block;font-size:11px;color:#34445c;margin-bottom:5px}
+.flash-insight-item span{font-size:11px;line-height:1.4;color:#718096}
+.flash-history{border:1px solid #e5e9ef;border-radius:9px;padding:17px;margin-top:5px}
+.flash-history h3{font-size:13px;color:#253a58;margin:0 0 12px}
+.flash-history-table{width:100%;min-width:650px;border-collapse:collapse;font-size:11px}
+.flash-history-table th{background:#142e5c;color:white;padding:11px 9px;text-align:center}
+.flash-history-table td{padding:10px 9px;border-bottom:1px solid #edf0f4;text-align:center}
+.flash-history-table td:first-child{text-align:left;font-weight:bold}
+.flash-history-table tr:last-child td{font-weight:bold;background:#edf2fa}
+.flash-no-data{padding:25px;text-align:center;color:#8491a3;font-size:12px}
+.flash-footer{padding:14px 24px;background:#10234b;color:#d8e3f1;display:flex;justify-content:space-between;align-items:center;font-size:10px;gap:10px}
+.flash-footer strong{color:white}
+.flash-actions{padding:12px 16px;background:#f0f3f7;display:flex;justify-content:flex-end;gap:8px}
+.flash-actions button{background:#174a9b;color:white}
+.flash-actions button.pdf{background:#10234b}
+@media(max-width:900px){
+body{padding:12px}.truck{width:40%;opacity:.9}.historygrid{grid-template-columns:repeat(2,1fr)}
+.dist-header{gap:14px;padding:15px}.dist-logo{width:175px;height:60px}.dist-divider{height:60px}
+.dist-heading h2{font-size:20px}.dist-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+#distributionChart{height:390px}.dist-empty{height:390px}
+.flash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.flash-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+header{align-items:flex-start;min-height:135px}.brand{gap:10px;flex-direction:column;max-width:85%}
+.logo{width:140px;height:48px}.truck{width:45%;opacity:.75}.headline h1{font-size:20px}
+.hub{font-size:11px;padding:7px}.report{padding:13px}.cards{grid-template-columns:1fr;gap:8px}
+.card{height:62px;min-height:62px}.num{font-size:30px}.summary-head{flex-wrap:wrap}
+.historygrid{grid-template-columns:1fr}.client-filter{width:100%;justify-content:space-between}
+.client-filter select,.client-filter input{flex:1;min-width:0;max-width:none}
+.dist-header{flex-wrap:wrap;gap:10px;padding:13px}.dist-logo{width:130px;height:48px}
+.dist-divider{height:48px}.dist-heading{flex:1;min-width:130px}.dist-heading h2{font-size:16px}
+.dist-period{font-size:11px}.dist-content{padding:14px 10px}.dist-kpis{gap:8px;margin-bottom:18px}
+.dist-kpi{min-height:94px;padding:12px 11px}.dist-kpi-label{font-size:9px;margin-bottom:9px}
+.dist-kpi-value{font-size:29px}.dist-kpi-sub{font-size:10px}
+.dist-chart-heading{align-items:flex-start;flex-direction:column}
+#distributionChart{height:350px}.dist-empty{height:350px}.dist-legend{gap:13px}
+.legend-item{font-size:10px;gap:5px}.legend-dot{width:12px;height:12px}
+.dist-footer{gap:8px;padding:12px 7px;min-height:68px}.dist-clock{font-size:21px}
+.dist-footer-divider{height:32px}.dist-total-label,.dist-total-unit{font-size:9px}
+.dist-total-number{font-size:24px;min-width:55px;padding:5px 8px}
+.flash-header{padding:17px;align-items:flex-start;flex-direction:column}
+.flash-brand{gap:10px}.flash-brand img{width:115px;height:48px}
+.flash-brand-divider{height:45px}.flash-title h2{font-size:17px}
+.flash-date{text-align:left}
+.flash-body{padding:14px 10px}
+.flash-kpis{gap:8px}.flash-kpi{padding:12px;min-height:95px}
+.flash-kpi-value{font-size:28px}.flash-kpi-label{font-size:9px}
+.flash-section-heading{align-items:flex-start;flex-direction:column}
+.flash-status-row{grid-template-columns:95px 1fr 48px;gap:6px}
+.flash-status-name,.flash-status-value{font-size:10px}
+.flash-insight-grid{grid-template-columns:1fr}
+.flash-footer{flex-wrap:wrap;padding:12px}
+}
+@media print{
+body{padding:0;background:white}.wrap{max-width:none}
+.toolbar,.history,.dist-actions,.flash-actions{display:none!important}
+header,.card,.bar,thead th,.group td,.grand td{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.report{box-shadow:none;border:0;padding:8px}
+.distribution,.flash-report{break-inside:auto;page-break-inside:auto;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.flash-panel,.flash-kpi,.flash-insight,.flash-history{break-inside:avoid;page-break-inside:avoid}
+@page{size:A4 landscape;margin:8mm}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="brand">
+<div class="logo"><img src="https://i.ibb.co/wZrL3T0b/Whats-App-Image-2026-12-29-at-14-33-22.jpg" alt="CT LOS - Central de Transportes"></div>
+<div>
+<div class="kicker">CENTRAL DE TRANSPORTES - OPERAÇÕES</div>
+<div class="headline"><h1>STATUS DA FROTA</h1><span class="hub" id="hub">● HUB 02</span></div>
+<div class="redline"></div>
+</div>
+</div>
+<div class="truck" aria-hidden="true"></div>
+</header>
+
+<div class="toolbar">
+<label class="filebtn" for="excel">Importar Excel</label>
+<input id="excel" type="file" accept=".xlsx,.xls,.csv">
+<button onclick="exportImportedFile()">Exportar planilha importada</button>
+<button onclick="exportImage()">Exportar imagem</button>
+<button onclick="window.print()">Exportar PDF</button>
+<button onclick="backup()">Baixar backup</button>
+<label class="filebtn" for="restore">Restaurar backup</label>
+<input id="restore" type="file" accept=".json">
+<div class="client-filter">
+<label for="clientFilter">CLIENTE:</label>
+<select id="clientFilter" onchange="applyFilters()"><option value="">Todos os clientes</option></select>
+</div>
+<div class="client-filter">
+<label for="operationFilter">OPERAÇÃO:</label>
+<select id="operationFilter" onchange="applyFilters()"><option value="">Todas as operações</option></select>
+</div>
+<div class="client-filter date-filter">
+<label for="dateFrom">DATA DE:</label>
+<input type="date" id="dateFrom" onchange="applyFilters()">
+<label for="dateTo">ATÉ:</label>
+<input type="date" id="dateTo" onchange="applyFilters()">
+</div>
+<button onclick="clearFilters()">Limpar filtros</button>
+<span class="msg" id="message">Importe uma planilha para gerar o relatório.</span>
+</div>
+
+<div class="report" id="report">
+<div class="summary-head">
+<span>Resumo operacional</span>
+<span class="datepill">▣ Data: <b id="date">--/--/----</b></span>
+<span class="totalpill"><b id="totalTop">0</b> veículos no total</span>
+</div>
+<div class="bar">
+<span id="barExec" style="background:#174a9b;width:0"></span>
+<span id="barAtt" style="background:#e6a04a;width:0"></span>
+<span id="barOff" style="background:#e51f3d;width:0"></span>
+</div>
+<div class="cards">
+<div class="card"><span class="num" id="exec">0</span><span class="card-label">Em execução</span><span class="percent" id="execPct">0,0%</span></div>
+<div class="card att"><span class="num" id="att">0</span><span class="card-label">Em atenção</span><span class="percent" id="attPct">0,0%</span></div>
+<div class="card off"><span class="num" id="off">0</span><span class="card-label">Indisponíveis</span><span class="percent" id="offPct">0,0%</span></div>
+</div>
+<div class="section-title"><span>Distribuição por status e unidade</span><small>Quantidade de veículos</small></div>
+<div class="tablebox">
+<table>
+<thead><tr><th>STATUS</th><th>APODI</th><th>GRANEL GERAL</th><th>M-DIAS</th><th class="total-col">TOTAL GERAL</th></tr></thead>
+<tbody id="tbody"><tr><td colspan="5" style="text-align:center;color:#8a94a3;padding:25px">Aguardando importação da planilha.</td></tr></tbody>
+</table>
+</div>
+<footer><span>CT LOS - CENTRAL DE TRANSPORTES</span><span>Mais visibilidade. Mais controle. Mais resultado.</span></footer>
+</div>
+
+<section class="distribution" id="distributionReport">
+<div class="dist-header">
+<div class="dist-logo"><img src="https://i.postimg.cc/xdMTMyRY/ctlosemfundo.png" alt="CT LOS - Central de Transportes"></div>
+<div class="dist-divider"></div>
+<div class="dist-heading"><h2>Distribuição operacional<br>da frota</h2><div class="dist-period" id="distPeriod">Aguardando dados</div></div>
+</div>
+<div class="dist-content">
+<div class="dist-kpis">
+<div class="dist-kpi"><span class="dist-kpi-label">Em execução</span><strong class="dist-kpi-value" id="distExec">0</strong><span class="dist-kpi-sub" id="distExecPct">0,0% da frota</span></div>
+<div class="dist-kpi att"><span class="dist-kpi-label">Em atenção</span><strong class="dist-kpi-value" id="distAtt">0</strong><span class="dist-kpi-sub" id="distAttPct">0,0% da frota</span></div>
+<div class="dist-kpi off"><span class="dist-kpi-label">Indisponíveis</span><strong class="dist-kpi-value" id="distOff">0</strong><span class="dist-kpi-sub" id="distOffPct">0,0% da frota</span></div>
+<div class="dist-kpi total"><span class="dist-kpi-label">Total de veículos</span><strong class="dist-kpi-value" id="distKpiTotal">0</strong><span class="dist-kpi-sub">Último relatório importado</span></div>
+</div>
+<div class="dist-chart-heading"><strong>Comparativo da distribuição por relatório</strong><span>Quantidade de veículos e participação percentual</span></div>
+<div class="chart-wrap" id="chartWrap">
+<canvas id="distributionChart"></canvas>
+<div class="dist-empty" id="distEmpty">Importe uma planilha para visualizar a distribuição operacional da frota.</div>
+</div>
+<div class="dist-legend">
+<div class="legend-item"><span class="legend-dot legend-exec"></span>Em Execução</div>
+<div class="legend-item"><span class="legend-dot legend-att"></span>Atenção</div>
+<div class="legend-item"><span class="legend-dot legend-off"></span>Indisponível</div>
+</div>
+</div>
+<div class="dist-footer">
+<span class="dist-clock">◷</span><span class="dist-footer-divider"></span>
+<span class="dist-total-label">TOTAL EM <span id="distTotalDate">--/--</span>:</span>
+<strong class="dist-total-number" id="distTotal">0</strong>
+<span class="dist-total-unit">VEÍCULOS</span>
+</div>
+<div class="dist-actions"><button onclick="exportDistribution()">Exportar distribuição</button></div>
+</section>
+
+<section class="flash-report" id="flashReport">
+<div class="flash-header">
+<div class="flash-brand">
+<img src="https://i.postimg.cc/xdMTMyRY/ctlosemfundo.png" alt="CT LOS">
+<div class="flash-brand-divider"></div>
+<div class="flash-title">
+<h2>FLASH REPORT<br>DISTRIBUIÇÃO OPERACIONAL</h2>
+<p>GESTÃO E PERFORMANCE DA FROTA</p>
+</div>
+</div>
+<div class="flash-date">RELATÓRIO GERENCIAL<strong id="flashDate">Aguardando dados</strong><span id="flashPeriod">Sem período selecionado</span></div>
+</div>
+<div class="flash-body">
+<div class="flash-section-heading"><h3>Indicadores executivos da frota</h3><span id="flashFilterLabel">Visão consolidada da operação</span></div>
+<div class="flash-kpis">
+<div class="flash-kpi total"><span class="flash-kpi-label">Total de veículos</span><strong class="flash-kpi-value" id="flashTotal">0</strong><span class="flash-kpi-sub">Base considerada no relatório</span></div>
+<div class="flash-kpi exec"><span class="flash-kpi-label">Em execução</span><strong class="flash-kpi-value" id="flashExec">0</strong><span class="flash-kpi-sub" id="flashExecPct">0,0% da frota</span></div>
+<div class="flash-kpi att"><span class="flash-kpi-label">Em atenção</span><strong class="flash-kpi-value" id="flashAtt">0</strong><span class="flash-kpi-sub" id="flashAttPct">0,0% da frota</span></div>
+<div class="flash-kpi off"><span class="flash-kpi-label">Indisponíveis</span><strong class="flash-kpi-value" id="flashOff">0</strong><span class="flash-kpi-sub" id="flashOffPct">0,0% da frota</span></div>
+</div>
+<div class="flash-grid">
+<div class="flash-panel">
+<h3>Composição da frota por status</h3>
+<div class="flash-status-row"><span class="flash-status-name">Em execução</span><div class="flash-track"><div class="flash-fill exec" id="flashBarExec" style="width:0%"></div></div><span class="flash-status-value" id="flashBarExecText">0<small>0,0%</small></span></div>
+<div class="flash-status-row"><span class="flash-status-name">Em atenção</span><div class="flash-track"><div class="flash-fill att" id="flashBarAtt" style="width:0%"></div></div><span class="flash-status-value" id="flashBarAttText">0<small>0,0%</small></span></div>
+<div class="flash-status-row"><span class="flash-status-name">Indisponíveis</span><div class="flash-track"><div class="flash-fill off" id="flashBarOff" style="width:0%"></div></div><span class="flash-status-value" id="flashBarOffText">0<small>0,0%</small></span></div>
+<div style="margin-top:22px;border-top:1px solid #edf0f4;padding-top:13px;font-size:11px;color:#7a8799;line-height:1.5">A participação percentual considera o total de veículos incluídos nos filtros ativos.</div>
+</div>
+<div class="flash-panel">
+<h3>Distribuição por unidade operacional</h3>
+<div class="tablebox" style="border:0">
+<table class="flash-unit-table">
+<thead><tr><th>UNIDADE</th><th>EXEC.</th><th>ATENÇÃO</th><th>INDISP.</th><th>TOTAL</th><th>%</th></tr></thead>
+<tbody id="flashUnitBody"><tr><td colspan="6" class="flash-no-data">Aguardando importação.</td></tr></tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="flash-insight">
+<h3>Diagnóstico gerencial da operação</h3>
+<div class="flash-insight-grid">
+<div class="flash-insight-item" id="flashInsight1"><strong>Composição operacional</strong><span>Aguardando dados para análise.</span></div>
+<div class="flash-insight-item warning" id="flashInsight2"><strong>Ponto de atenção</strong><span>Aguardando dados para análise.</span></div>
+<div class="flash-insight-item danger" id="flashInsight3"><strong>Indisponibilidade</strong><span>Aguardando dados para análise.</span></div>
+</div>
+</div>
+<div class="flash-history">
+<div class="flash-section-heading"><h3>Comparativo histórico da distribuição</h3><span>Últimos relatórios salvos no histórico local</span></div>
+<div class="tablebox" style="border:0">
+<table class="flash-history-table">
+<thead><tr><th>RELATÓRIO</th><th>EXECUÇÃO</th><th>ATENÇÃO</th><th>INDISPONÍVEIS</th><th>TOTAL</th><th>% EXECUÇÃO</th></tr></thead>
+<tbody id="flashHistoryBody"><tr><td colspan="6" class="flash-no-data">Nenhum histórico disponível.</td></tr></tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="flash-footer"><strong>CT LOS | CENTRAL DE TRANSPORTES</strong><span>FLASH REPORT • DISTRIBUIÇÃO OPERACIONAL DA FROTA</span><span>Mais visibilidade. Mais controle. Mais resultado.</span></div>
+<div class="flash-actions"><button onclick="exportFlashReport()">Exportar flash report em imagem</button><button class="pdf" onclick="printFlashReport()">Exportar flash report em PDF</button></div>
+</section>
+
+<section class="history">
+<h3>Histórico local de relatórios</h3>
+<div class="historygrid">
+<input id="searchPlate" placeholder="Pesquisar placa">
+<select id="historySelect"><option value="">Selecionar relatório salvo</option></select>
+<button class="primary" onclick="loadHistory()">Consultar</button>
+<button onclick="deleteHistory()">Excluir selecionado</button>
+</div>
+<div class="historylist" id="historyList"></div>
+</section>
+</div>
+
+<script>
+const DB='CTLOSFrotaHistorico';
+const STORE='reports';
+const DELETE_PASSWORD='ctlos';
+let database,rows=[],allRows=[],records=[],currentId=null,currentRecord=null;
+let selectedClient='',selectedOperation='';
+const units=['APODI','GRANEL GERAL','M-DIAS'];
+const $=id=>document.getElementById(id);
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+
+function field(r,names){
+ const keys=Object.keys(r||{});
+ for(const n of names){
+  const key=keys.find(x=>norm(x)===norm(n));
+  if(key!==undefined&&r[key]!==''&&r[key]!=null)return r[key];
+ }
+ for(const n of names){
+  const key=keys.find(x=>{
+   const a=norm(x),b=norm(n);
+   return a.includes(b)||b.includes(a);
+  });
+  if(key!==undefined&&r[key]!==''&&r[key]!=null)return r[key];
+ }
+ return '';
+}
+
+function extractClientFromLocal(local){
+ let text=String(local||'').trim();
+ if(!text)return '';
+ let match=text.match(/CLIENTE\s*[:\-–—|]\s*(.+)/i);
+ if(!match)match=text.match(/CLIENTE\s+(.+)/i);
+ if(!match)return '';
+ let client=match[1].replace(/^[\s:;\-–—|]+/,'').replace(/[\s;|]+$/,'').trim();
+ return client?client.toUpperCase():'';
+}
+
+/* CONVERTE DIFERENTES FORMATOS DE DATA DO EXCEL */
+function parseSpreadsheetDate(value){
+ if(value===''||value==null)return '';
+ if(value instanceof Date&&!isNaN(value)){
+  return `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
+ }
+ if(typeof value==='number'||/^\d+(\.\d+)?$/.test(String(value).trim())){
+  const serial=Number(value);
+  if(serial>20000&&serial<80000){
+   const d=new Date(Date.UTC(1899,11,30)+Math.floor(serial)*86400000);
+   return d.toISOString().slice(0,10);
+  }
+ }
+ const s=String(value).trim();
+ let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+ if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+ m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+ if(m)return `${m[1]}-${m[2]}-${m[3]}`;
+ const d=new Date(s);
+ if(!isNaN(d))return d.toISOString().slice(0,10);
+ return '';
+}
+
+/*
+ * IDENTIFICA TODAS AS COLUNAS DE DATA.
+ * Também reconhece DTA e cabeçalhos repetidos:
+ * Data, Data__2, Data__3 etc.
+ */
+function getSpreadsheetDates(r){
+ const dates=[];
+ Object.keys(r||{}).forEach(key=>{
+  const k=norm(key);
+  const isDateField=
+   k==='dta'||
+   k==='date'||
+   k==='data'||
+   k.startsWith('data ')||
+   k.startsWith('data__')||
+   k.includes('data registro')||
+   k.includes('data atualizacao')||
+   k.includes('data operacao')||
+   k.includes('data posicao')||
+   k.includes('data status')||
+   k.includes('data/hora')||
+   k.includes('data e hora')||
+   k==='registro';
+  if(!isDateField)return;
+  const parsed=parseSpreadsheetDate(r[key]);
+  if(parsed&&!dates.includes(parsed))dates.push(parsed);
+ });
+ return dates.sort();
+}
+
+/* MANTIDA PARA COMPATIBILIDADE COM REGISTROS ANTIGOS */
+function getSpreadsheetDate(r){
+ return getSpreadsheetDates(r)[0]||'';
+}
+
+/* FILTRO DE DATA: ACEITA QUALQUER DATA DO REGISTRO */
+function matchesDateRange(record,dateFrom,dateTo){
+ if(!dateFrom&&!dateTo)return true;
+ const dates=Array.isArray(record.registeredDates)&&record.registeredDates.length
+  ?record.registeredDates
+  :(record.registeredDate?[record.registeredDate]:[]);
+ return dates.some(value=>{
+  const d=String(value||'').slice(0,10);
+  return d&&(!dateFrom||d>=dateFrom)&&(!dateTo||d<=dateTo);
+ });
+}
+
+function unit(r){
+ let s=norm(field(r,['Unidade','Base','Unidade operacional','Filial','Base operacional']));
+ if(!s)s=norm(field(r,['Operação','Operacao','Tipo de operação','Tipo de operacao']));
+ if(s.includes('apodi'))return 'APODI';
+ if(s.includes('granel'))return 'GRANEL GERAL';
+ if(s.includes('m-dias')||s.includes('mdias')||s.includes('m dias'))return 'M-DIAS';
+ return 'OUTRAS';
+}
+
+function status(s){
+ let x=norm(s);
+ if(x.includes('manutencao')||x.includes('indisponivel'))return 'Em manutenção';
+ if(x.includes('patio'))return 'Pátio de carregamento';
+ if(x.includes('carregamento'))return 'Em carregamento';
+ if(x.includes('transito')&&x.includes('carregado'))return 'Em trânsito - carregado';
+ if(x.includes('cliente'))return 'No cliente';
+ if(x.includes('outro ponto'))return 'Em outro ponto';
+ if(x.includes('residencia'))return 'Em residência';
+ if(x.includes('transito'))return 'Em trânsito - vazio';
+ return String(s||'Não informado').trim();
+}
+
+function group(s){
+ let x=norm(s);
+ if(x.includes('manutencao')||x.includes('indisponivel'))return 'offline';
+ if((x.includes('carregamento')&&!x.includes('patio'))||(x.includes('transito')&&x.includes('carregado'))||x.includes('cliente'))return 'exec';
+ return 'attention';
+}
+
+function getOperation(r){
+ const keys=Object.keys(r||{});
+ const key=keys.find(k=>{
+  const n=norm(k);
+  return n==='operacao'||n==='operacoes'||n.includes('nome da operacao')||
+   n.includes('tipo de operacao')||n.includes('operacao logistica')||
+   n.includes('operacao responsavel')||n.includes('operacao atual')||
+   n==='atividade'||n==='servico';
+ });
+ return key!==undefined?String(r[key]??'').trim().toUpperCase():
+  String(field(r,['Operação','Operacao','Nome da operação','Nome da operacao','Operação logística','Operacao logistica','Tipo de operação','Tipo de operacao'])||'').trim().toUpperCase();
+}
+
+function normalize(r){
+ let st=status(field(r,['Status','Status atual','Situação','Situacao']));
+ let local=String(field(r,['Local','Localização','Localizacao'])).trim();
+ const registeredDates=getSpreadsheetDates(r);
+ return {
+  status:st,
+  group:group(st),
+  unit:unit(r),
+  operation:getOperation(r),
+  plate:String(field(r,['Placa','Veículo','Veiculo','Placa do veículo','Placa do veiculo'])).trim().toUpperCase(),
+  driver:String(field(r,['Motorista','Condutor','Nome do motorista'])).trim(),
+  local,
+  client:extractClientFromLocal(local),
+  registeredDate:registeredDates[0]||'',
+  registeredDates
+ };
+}
+
+/* IDENTIFICA CABEÇALHOS SEM PERDER COLUNAS REPETIDAS */
+function parseWorksheet(sheet){
+ const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false,blankrows:false});
+ if(!matrix.length)return [];
+ let headerIndex=-1,bestScore=0;
+ const keywords=['status','placa','veiculo','motorista','condutor','local','localizacao','unidade','operacao','cliente','data','dta','atividade'];
+ for(let i=0;i<Math.min(matrix.length,100);i++){
+  const cells=matrix[i].map(v=>norm(v));
+  let score=0;
+  cells.forEach(cell=>{if(cell&&keywords.some(k=>cell.includes(k)))score++});
+  const hasStatus=cells.some(x=>x.includes('status')||x.includes('situacao'));
+  const hasVehicle=cells.some(x=>x.includes('placa')||x.includes('veiculo')||x.includes('motorista')||x.includes('condutor'));
+  if(hasStatus&&hasVehicle&&score>bestScore){bestScore=score;headerIndex=i;}
+ }
+ if(headerIndex<0)throw new Error('Não foram encontrados cabeçalhos reconhecíveis de STATUS e PLACA/MOTORISTA.');
+
+ const headerCounts={};
+ const headers=matrix[headerIndex].map((h,i)=>{
+  const base=String(h??'').trim()||'COLUNA_'+(i+1);
+  const normalized=norm(base);
+  headerCounts[normalized]=(headerCounts[normalized]||0)+1;
+  return headerCounts[normalized]===1?base:`${base}__${headerCounts[normalized]}`;
+ });
+
+ const result=[];
+ for(let i=headerIndex+1;i<matrix.length;i++){
+  const line=matrix[i];
+  if(!line||!line.some(v=>String(v??'').trim()!==''))continue;
+  const obj={};
+  headers.forEach((h,j)=>obj[h]=line[j]??'');
+  result.push(obj);
+ }
+ return result;
+}
+
+async function fileToBase64(file){
+ const buffer=await file.arrayBuffer();
+ const bytes=new Uint8Array(buffer);
+ let binary='';
+ const chunk=0x8000;
+ for(let i=0;i<bytes.length;i+=chunk){
+  binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));
+ }
+ return btoa(binary);
+}
+
+function base64ToBlob(base64,mime){
+ const binary=atob(base64);
+ const bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ return new Blob([bytes],{type:mime||'application/octet-stream'});
+}
+
+function openDB(){
+ return new Promise((ok,no)=>{
+  if(!window.indexedDB){no(new Error('Este navegador não permite armazenamento local. Abra o HTML no Chrome ou Edge.'));return;}
+  let q=indexedDB.open(DB,1);
+  q.onupgradeneeded=()=>{
+   if(!q.result.objectStoreNames.contains(STORE))q.result.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});
+  };
+  q.onsuccess=()=>{database=q.result;ok()};
+  q.onerror=()=>no(q.error||new Error('Não foi possível abrir o histórico local.'));
+ });
+}
+
+function req(mode,op,val){
+ return new Promise((ok,no)=>{
+  if(!database){no(new Error('Banco de dados ainda não foi inicializado.'));return;}
+  let s=database.transaction(STORE,mode).objectStore(STORE);
+  let q=op==='all'?s.getAll():op==='add'?s.add(val):op==='get'?s.get(val):s.delete(val);
+  q.onsuccess=()=>ok(q.result);
+  q.onerror=()=>no(q.error||new Error('Erro ao acessar o histórico.'));
+ });
+}
+
+/* IMPORTAÇÃO EXCEL: PROCESSA TODAS AS ABAS VÁLIDAS */
+$('excel').addEventListener('change',async e=>{
+ const f=e.target.files[0];
+ if(!f)return;
+ const message=$('message');
+ message.textContent='Lendo planilha...';
+ try{
+  if(!window.XLSX)throw new Error('A biblioteca Excel não carregou. Verifique sua conexão com a internet.');
+  await dbReady;
+  const extension=f.name.split('.').pop().toLowerCase();
+  if(!['xlsx','xls','csv'].includes(extension))throw new Error('Formato inválido. Selecione XLSX, XLS ou CSV.');
+
+  const buffer=await f.arrayBuffer();
+  const originalFileData=await fileToBase64(f);
+  const wb=XLSX.read(buffer,{type:'array',cellDates:false});
+  if(!wb.SheetNames.length)throw new Error('O arquivo não possui abas para importar.');
+
+  const preferred=[
+   ...wb.SheetNames.filter(n=>norm(n)==='kanban'),
+   ...wb.SheetNames.filter(n=>norm(n)!=='kanban')
+  ];
+
+  let raw=[];
+  const importedSheetNames=[];
+  const validSheetNames=[];
+
+  for(const name of preferred){
+   try{
+    const data=parseWorksheet(wb.Sheets[name]);
+    const valid=data.filter(item=>{
+     const v=normalize(item);
+     return v.plate||v.driver||(v.status&&v.status!=='Não informado');
+    });
+    if(valid.length){
+     raw.push(...valid);
+     importedSheetNames.push(name);
+     validSheetNames.push(name);
+    }
+   }catch(err){
+    console.warn('Aba ignorada:',name,err.message);
+   }
+  }
+
+  if(!raw.length)throw new Error('Não foi possível localizar veículos nas abas: '+wb.SheetNames.join(', ')+'. Verifique as colunas PLACA e STATUS ou MOTORISTA.');
+
+  const imported=raw.map(normalize).filter(r=>r.plate||r.driver||(r.status&&r.status!=='Não informado'));
+  if(!imported.length)throw new Error('Nenhum veículo válido foi identificado.');
+
+  const hub=field(raw[0],['HUB','Centro de distribuição','CD'])||'HUB 02';
+  const identifiedDates=[...new Set(imported.flatMap(r=>r.registeredDates||[]))].sort();
+
+  const record={
+   fileName:f.name,
+   originalFileName:f.name,
+   originalFileData,
+   originalMimeType:f.type||'application/octet-stream',
+   sheetName:importedSheetNames.join(', '),
+   createdAt:new Date().toISOString(),
+   hub:String(hub),
+   rows:imported,
+   total:imported.length,
+   identifiedDates
+  };
+
+  message.textContent='Salvando relatório e arquivo original no histórico...';
+  const id=await req('readwrite','add',record);
+  currentId=id;
+  currentRecord={...record,id};
+  allRows=[...imported];
+  selectedClient='';
+  selectedOperation='';
+  $('clientFilter').value='';
+  $('operationFilter').value='';
+  $('dateFrom').value='';
+  $('dateTo').value='';
+  $('hub').textContent='● '+record.hub;
+
+  await refresh();
+  applyFilters();
+
+  const operationCount=new Set(imported.map(r=>r.operation).filter(Boolean)).size;
+  const dateList=identifiedDates.length
+   ?identifiedDates.map(d=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR')).join(', ')
+   :'Nenhuma';
+  message.textContent='Importação concluída: '+f.name+' • '+imported.length+' veículos • '+operationCount+' operações • '+identifiedDates.length+' datas: '+dateList+' • Abas: '+validSheetNames.join(', ');
+ }catch(err){
+  console.error('Erro na importação:',err);
+  const msg=err&&err.message?err.message:String(err);
+  message.textContent='Falha na importação: '+msg;
+  alert('Não foi possível importar a planilha.\n\nMotivo: '+msg);
+ }finally{
+  e.target.value='';
+ }
+});
+
+async function exportImportedFile(){
+ try{
+  if(!currentRecord){alert('Importe ou consulte um relatório salvo primeiro.');return;}
+  if(currentRecord.originalFileData){
+   const blob=base64ToBlob(currentRecord.originalFileData,currentRecord.originalMimeType);
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement('a');
+   a.href=url;
+   a.download=currentRecord.originalFileName||currentRecord.fileName||'planilha_frota.xlsx';
+   document.body.appendChild(a);
+   a.click();
+   a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),1500);
+   $('message').textContent='Arquivo original exportado: '+a.download;
+   return;
+  }
+  const exportRows=allRows.map(v=>({
+   STATUS:v.status||'',
+   PLACA:v.plate||'',
+   MOTORISTA:v.driver||'',
+   LOCAL:v.local||'',
+   CLIENTE:v.client||'',
+   OPERAÇÃO:v.operation||'',
+   UNIDADE:v.unit||'',
+   DATA_REGISTRADA:v.registeredDate||'',
+   DATAS_IDENTIFICADAS:(v.registeredDates||[]).join(', ')
+  }));
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(exportRows),'Frota');
+  XLSX.writeFile(wb,'Planilha_Frota_CT_LOS.xlsx');
+  $('message').textContent='Planilha reconstruída exportada.';
+ }catch(err){
+  console.error(err);
+  alert('Erro ao exportar a planilha: '+err.message);
+ }
+}
+
+function populateClientFilter(){
+ const select=$('clientFilter'),previous=selectedClient,clients=new Set();
+ records.forEach(record=>(record.rows||[]).forEach(v=>{
+  const client=v.client||extractClientFromLocal(v.local);
+  if(client)clients.add(client.toUpperCase());
+ }));
+ allRows.forEach(v=>{
+  const client=v.client||extractClientFromLocal(v.local);
+  if(client)clients.add(client.toUpperCase());
+ });
+ const sorted=[...clients].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ select.innerHTML='<option value="">Todos os clientes</option>';
+ sorted.forEach(client=>{
+  const option=document.createElement('option');
+  option.value=client;option.textContent=client;select.appendChild(option);
+ });
+ if(sorted.includes(previous)){select.value=previous;selectedClient=previous;}
+ else{selectedClient='';select.value='';}
+}
+
+function populateOperationFilter(){
+ const select=$('operationFilter'),previous=selectedOperation,operations=new Set();
+ allRows.forEach(v=>{
+  const operation=String(v.operation||'').trim().toUpperCase();
+  if(operation)operations.add(operation);
+ });
+ if(!operations.size){
+  allRows.forEach(v=>{
+   const operation=String(v.unit||'').trim().toUpperCase();
+   if(operation&&operation!=='OUTRAS')operations.add(operation);
+  });
+ }
+ const sorted=[...operations].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ select.innerHTML='<option value="">Todas as operações</option>';
+ sorted.forEach(operation=>{
+  const option=document.createElement('option');
+  option.value=operation;option.textContent=operation;select.appendChild(option);
+ });
+ if(sorted.includes(previous)){select.value=previous;selectedOperation=previous;}
+ else{selectedOperation='';select.value='';}
+}
+
+function applyFilters(){
+ selectedClient=$('clientFilter').value||'';
+ selectedOperation=$('operationFilter').value||'';
+ const dateFrom=$('dateFrom').value;
+ const dateTo=$('dateTo').value;
+
+ rows=allRows.filter(v=>{
+  const client=(v.client||extractClientFromLocal(v.local)||'').toUpperCase();
+  const operation=String(v.operation||'').trim().toUpperCase();
+  const matchesDate=matchesDateRange(v,dateFrom,dateTo);
+  return (!selectedClient||client===selectedClient)&&
+   (!selectedOperation||operation===selectedOperation)&&matchesDate;
+ });
+
+ if(currentRecord)render({...currentRecord,total:rows.length});
+ renderDistribution();
+ renderFlashReport();
+
+ const filters=[];
+ if(selectedClient)filters.push('Cliente: '+selectedClient);
+ if(selectedOperation)filters.push('Operação: '+selectedOperation);
+ if(dateFrom||dateTo)filters.push('Data da planilha: '+(dateFrom||'início')+' até '+(dateTo||'hoje'));
+ $('message').textContent=filters.length?filters.join(' • ')+' • '+rows.length+' veículos':'Exibindo todos os registros • '+rows.length+' veículos';
+}
+
+function clearFilters(){
+ selectedClient='';
+ selectedOperation='';
+ $('clientFilter').value='';
+ $('operationFilter').value='';
+ $('dateFrom').value='';
+ $('dateTo').value='';
+ applyFilters();
+}
+
+/* RELATÓRIO PRINCIPAL */
+function render(record){
+ const total=rows.length;
+ const counts={exec:0,attention:0,offline:0};
+ const matrix={};
+ rows.forEach(r=>{
+  counts[r.group]=(counts[r.group]||0)+1;
+  if(!matrix[r.group])matrix[r.group]={};
+  if(!matrix[r.group][r.status])matrix[r.group][r.status]={};
+  matrix[r.group][r.status][r.unit]=(matrix[r.group][r.status][r.unit]||0)+1;
+ });
+ const pct=n=>total?(n/total*100).toFixed(1).replace('.',',')+'%':'0,0%';
+ $('date').textContent=record.createdAt?new Date(record.createdAt).toLocaleDateString('pt-BR'):'--/--/----';
+ $('totalTop').textContent=total;
+ [['exec','exec'],['att','attention'],['off','offline']].forEach(([id,k])=>{
+  $(id).textContent=counts[k]||0;
+  $(id+'Pct').textContent=pct(counts[k]||0);
+ });
+ $('barExec').style.width=(total?counts.exec/total*100:0)+'%';
+ $('barAtt').style.width=(total?counts.attention/total*100:0)+'%';
+ $('barOff').style.width=(total?counts.offline/total*100:0)+'%';
+ let html='';
+ const groups=[['exec','Em execução','exec'],['attention','Em atenção','attention'],['offline','Indisponível','offline']];
+ groups.forEach(([key,label,cls])=>{
+  const statuses=Object.keys(matrix[key]||{});
+  if(!statuses.length)return;
+  const sums={};units.forEach(u=>sums[u]=0);
+  statuses.forEach(s=>units.forEach(u=>sums[u]+=matrix[key][s][u]||0));
+  const totalGroup=Object.values(sums).reduce((a,b)=>a+b,0);
+  html+=`<tr class="group ${cls}"><td>${label}</td>${units.map(u=>`<td>${sums[u]||'–'}</td>`).join('')}<td class="total-col">${totalGroup}</td></tr>`;
+  const order={'Em carregamento':1,'Em trânsito - carregado':2,'No cliente':3,'Em outro ponto':1,'Em residência':2,'Em trânsito - vazio':3,'Pátio de carregamento':4,'Em manutenção':1};
+  statuses.sort((a,b)=>(order[a]||99)-(order[b]||99));
+  statuses.forEach(s=>{
+   const vals=units.map(u=>matrix[key][s][u]||0);
+   const sum=vals.reduce((a,b)=>a+b,0);
+   html+=`<tr class="sub"><td>${s}</td>${vals.map(v=>`<td>${v||'–'}</td>`).join('')}<td class="total-col">${sum}</td></tr>`;
+  });
+ });
+ const totals=units.map(u=>rows.filter(r=>r.unit===u).length);
+ html+=`<tr class="grand"><td>Total geral</td>${totals.map(v=>`<td>${v}</td>`).join('')}<td class="total-col">${total}</td></tr>`;
+ if(!total)html='<tr><td colspan="5" style="text-align:center;color:#8a94a3;padding:25px">Nenhum veículo encontrado para os filtros selecionados.</td></tr>';
+ $('tbody').innerHTML=html;
+}
+
+/* HISTÓRICO */
+async function refresh(){
+ records=(await req('readonly','all')).sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
+ $('historySelect').innerHTML='<option value="">Selecionar relatório salvo</option>'+
+  [...records].reverse().map(r=>`<option value="${r.id}">${new Date(r.createdAt).toLocaleString('pt-BR')} • ${r.fileName} • ${r.total} veículos</option>`).join('');
+ $('historyList').innerHTML=[...records].reverse().map(r=>`
+  <div class="item" onclick="openRecord(${r.id})">
+   <span>${new Date(r.createdAt).toLocaleString('pt-BR')} • ${r.fileName}</span><b>${r.total} veículos</b>
+  </div>`).join('')||'<div class="item">Nenhum relatório salvo.</div>';
+ populateClientFilter();
+ populateOperationFilter();
+ renderDistribution();
+ renderFlashReport();
+}
+
+async function openRecord(id){
+ const r=await req('readonly','get',id);
+ if(!r)return;
+ currentId=id;currentRecord=r;
+ allRows=(r.rows||[]).map(v=>{
+  const dates=Array.isArray(v.registeredDates)&&v.registeredDates.length
+   ?v.registeredDates
+   :(v.registeredDate?[v.registeredDate]:[]);
+  return {
+   ...v,
+   client:v.client||extractClientFromLocal(v.local),
+   group:v.group||group(v.status||''),
+   unit:v.unit||'OUTRAS',
+   operation:String(v.operation||'').trim().toUpperCase(),
+   registeredDate:v.registeredDate||dates[0]||'',
+   registeredDates:dates
+  };
+ });
+ selectedClient='';selectedOperation='';
+ $('dateFrom').value='';$('dateTo').value='';
+ populateClientFilter();populateOperationFilter();
+ $('clientFilter').value='';$('operationFilter').value='';
+ $('hub').textContent='● '+(r.hub||'HUB 02');
+ applyFilters();
+ $('historySelect').value=id;
+ $('message').textContent='Relatório consultado: '+r.fileName+' • '+rows.length+' veículos';
+}
+
+async function loadHistory(){
+ const id=Number($('historySelect').value);
+ if(id)await openRecord(id);
+ else alert('Selecione um relatório salvo.');
+}
+
+async function deleteHistory(){
+ const id=Number($('historySelect').value);
+ if(!id){alert('Selecione um relatório.');return;}
+ const password=prompt('Digite a senha para excluir esta planilha:');
+ if(password===null)return;
+ if(password!==DELETE_PASSWORD){alert('Senha incorreta. A exclusão foi cancelada.');return;}
+ if(!confirm('Confirma a exclusão definitiva deste relatório do histórico?'))return;
+ await req('readwrite','delete',id);
+ if(currentId===id){
+  rows=[];allRows=[];currentId=null;currentRecord=null;
+  $('tbody').innerHTML='<tr><td colspan="5">Relatório excluído. Importe outro arquivo.</td></tr>';
+  $('clientFilter').innerHTML='<option value="">Todos os clientes</option>';
+  $('operationFilter').innerHTML='<option value="">Todas as operações</option>';
+  $('dateFrom').value='';$('dateTo').value='';
+  $('hub').textContent='● HUB 02';
+  $('totalTop').textContent='0';
+ }
+ await refresh();
+ $('message').textContent='Relatório excluído com autorização.';
+}
+
+$('searchPlate').addEventListener('input',()=>{
+ const q=norm($('searchPlate').value);
+ if(!q){refresh();return;}
+ const found=[];
+ records.forEach(r=>(r.rows||[]).forEach(v=>{
+  if(norm(v.plate).includes(q))found.push({r,v});
+ }));
+ $('historyList').innerHTML=found.map(x=>`
+  <div class="item" onclick="openRecord(${x.r.id})">
+   <span><b>${x.v.plate}</b> • ${x.v.status} • ${new Date(x.r.createdAt).toLocaleDateString('pt-BR')}</span><b>Abrir</b>
+  </div>`).join('')||'<div class="item">Nenhuma placa encontrada.</div>';
+});
+
+async function backup(){
+ try{
+  const data={application:'CT LOS Frota',records:await req('readonly','all')};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  const url=URL.createObjectURL(blob);
+  a.href=url;a.download='backup_ct_los_frota.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }catch(err){alert('Erro ao gerar backup: '+err.message);}
+}
+
+$('restore').addEventListener('change',async e=>{
+ const f=e.target.files[0];
+ if(!f)return;
+ try{
+  const d=JSON.parse(await f.text());
+  if(!Array.isArray(d.records))throw Error('Backup inválido: estrutura de registros não encontrada.');
+  for(const r of d.records){
+   const restoredRows=(r.rows||[]).map(v=>{
+    const dates=Array.isArray(v.registeredDates)&&v.registeredDates.length
+     ?v.registeredDates
+     :(v.registeredDate?[v.registeredDate]:[]);
+    return {
+     ...v,
+     client:v.client||extractClientFromLocal(v.local),
+     group:v.group||group(v.status||''),
+     unit:v.unit||'OUTRAS',
+     operation:String(v.operation||'').trim().toUpperCase(),
+     registeredDate:v.registeredDate||dates[0]||'',
+     registeredDates:dates
+    };
+   });
+   await req('readwrite','add',{
+    fileName:r.fileName||'Backup',
+    originalFileName:r.originalFileName||r.fileName||'',
+    originalFileData:r.originalFileData||'',
+    originalMimeType:r.originalMimeType||'application/octet-stream',
+    sheetName:r.sheetName||'',
+    createdAt:r.createdAt||new Date().toISOString(),
+    hub:r.hub||'HUB 02',
+    rows:restoredRows,
+    total:restoredRows.length,
+    identifiedDates:r.identifiedDates||[...new Set(restoredRows.flatMap(v=>v.registeredDates||[]))].sort()
+   });
+  }
+  await refresh();
+  alert('Backup restaurado com sucesso.');
+ }catch(err){alert('Erro ao restaurar backup: '+err.message);}
+ e.target.value='';
+});
+
+/* EXPORTAÇÃO DO RELATÓRIO PRINCIPAL */
+async function exportImage(){
+ if(!rows.length)return alert('Importe ou consulte um relatório primeiro.');
+ if(!window.html2canvas)return alert('Biblioteca de exportação não carregada.');
+ try{
+  const c=await html2canvas($('report'),{scale:2,backgroundColor:'#fff',useCORS:true});
+  const a=document.createElement('a');
+  a.download='Status_da_Frota_CT_LOS.png';
+  a.href=c.toDataURL('image/png');a.click();
+ }catch(err){alert('Erro ao exportar imagem: '+err.message);}
+}
+
+/* DISTRIBUIÇÃO HISTÓRICA */
+function distributionData(){
+ return records.filter(r=>Array.isArray(r.rows)&&r.rows.length).map(r=>{
+  let reportRows=r.rows.map(v=>{
+   const dates=Array.isArray(v.registeredDates)&&v.registeredDates.length
+    ?v.registeredDates
+    :(v.registeredDate?[v.registeredDate]:[]);
+   return {
+    ...v,
+    client:v.client||extractClientFromLocal(v.local),
+    group:v.group||group(v.status||''),
+    unit:v.unit||'OUTRAS',
+    operation:String(v.operation||'').trim().toUpperCase(),
+    registeredDate:v.registeredDate||dates[0]||'',
+    registeredDates:dates
+   };
+  });
+
+  if(selectedClient)reportRows=reportRows.filter(v=>(v.client||'').toUpperCase()===selectedClient);
+  if(selectedOperation)reportRows=reportRows.filter(v=>(v.operation||'').toUpperCase()===selectedOperation);
+
+  const dateFrom=$('dateFrom').value,dateTo=$('dateTo').value;
+  if(dateFrom||dateTo)reportRows=reportRows.filter(v=>matchesDateRange(v,dateFrom,dateTo));
+
+  const total=reportRows.length;
+  const exec=reportRows.filter(v=>v.group==='exec').length;
+  const att=reportRows.filter(v=>v.group==='attention').length;
+  const off=reportRows.filter(v=>v.group==='offline').length;
+  return {date:new Date(r.createdAt),exec,att,off,total,execPct:total?exec/total*100:0,attPct:total?att/total*100:0,offPct:total?off/total*100:0};
+ }).filter(item=>item.total>0).sort((a,b)=>a.date-b.date);
+}
+
+function renderDistribution(){
+ const data=distributionData(),canvas=$('distributionChart'),empty=$('distEmpty');
+ if(!data.length){
+  canvas.style.display='none';empty.style.display='flex';
+  empty.textContent='Não existem registros históricos para os filtros selecionados.';
+  $('distPeriod').textContent=[selectedClient?'CLIENTE: '+selectedClient:'',selectedOperation?'OPERAÇÃO: '+selectedOperation:'',$('dateFrom').value||$('dateTo').value?'FILTRO DE DATA DA PLANILHA':''].filter(Boolean).join(' • ')||'Aguardando dados';
+  $('distTotal').textContent='0';$('distTotalDate').textContent='--/--';
+  $('distExec').textContent='0';$('distAtt').textContent='0';$('distOff').textContent='0';$('distKpiTotal').textContent='0';
+  $('distExecPct').textContent='0,0% da frota';$('distAttPct').textContent='0,0% da frota';$('distOffPct').textContent='0,0% da frota';
+  return;
+ }
+ canvas.style.display='block';empty.style.display='none';
+ const chartData=data.slice(-8),first=chartData[0].date,last=chartData[chartData.length-1].date,latest=chartData[chartData.length-1];
+ const fmt=d=>d.toLocaleDateString('pt-BR');
+ const labels=[];
+ if(selectedClient)labels.push('CLIENTE: '+selectedClient);
+ if(selectedOperation)labels.push('OPERAÇÃO: '+selectedOperation);
+ if($('dateFrom').value||$('dateTo').value)labels.push('DATA DA PLANILHA: '+($('dateFrom').value||'início')+' ATÉ '+($('dateTo').value||'hoje'));
+ labels.push(chartData.length===1?fmt(last):fmt(first)+' A '+fmt(last));
+ $('distPeriod').textContent=labels.join(' • ');
+ $('distExec').textContent=latest.exec.toLocaleString('pt-BR');
+ $('distAtt').textContent=latest.att.toLocaleString('pt-BR');
+ $('distOff').textContent=latest.off.toLocaleString('pt-BR');
+ $('distKpiTotal').textContent=latest.total.toLocaleString('pt-BR');
+ $('distExecPct').textContent=latest.execPct.toFixed(1).replace('.',',')+'% da frota';
+ $('distAttPct').textContent=latest.attPct.toFixed(1).replace('.',',')+'% da frota';
+ $('distOffPct').textContent=latest.offPct.toFixed(1).replace('.',',')+'% da frota';
+ $('distTotal').textContent=latest.total.toLocaleString('pt-BR');
+ $('distTotalDate').textContent=last.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+ drawDistributionChart(chartData);
+}
+
+function drawDistributionChart(data){
+ const canvas=$('distributionChart'),rect=canvas.getBoundingClientRect();
+ const cssWidth=Math.max(rect.width,300),cssHeight=460,ratio=Math.min(window.devicePixelRatio||1,2);
+ canvas.width=cssWidth*ratio;canvas.height=cssHeight*ratio;canvas.style.height=cssHeight+'px';
+ const ctx=canvas.getContext('2d');
+ ctx.setTransform(ratio,0,0,ratio,0,0);
+ const W=cssWidth,H=cssHeight;
+ ctx.clearRect(0,0,W,H);
+ const colors={exec:'#104b70',att:'#ff9d00',off:'#dc092c'};
+ const left=58,right=22,top=40,bottom=85,chartW=W-left-right,chartH=H-top-bottom,baseY=top+chartH;
+ ctx.textAlign='right';ctx.textBaseline='middle';ctx.font='bold 12px Arial';ctx.fillStyle='#164765';
+ for(let p=0;p<=100;p+=20){
+  const y=baseY-(p/100)*chartH;
+  ctx.strokeStyle='#cbdde8';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(W-right,y);ctx.stroke();
+  ctx.fillText(p+'%',left-10,y);
+ }
+ ctx.strokeStyle='#194b69';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(left,top);ctx.lineTo(left,baseY);ctx.lineTo(W-right,baseY);ctx.stroke();
+ const count=data.length,groupW=chartW/count,gap=Math.min(9,groupW*.05),barW=Math.max(7,Math.min(42,(groupW*.72-gap*2)/3)),totalBars=barW*3+gap*2;
+ data.forEach((item,i)=>{
+  const center=left+groupW*i+groupW/2,startX=center-totalBars/2;
+  const series=[{pct:item.execPct,value:item.exec,color:colors.exec},{pct:item.attPct,value:item.att,color:colors.att},{pct:item.offPct,value:item.off,color:colors.off}];
+  series.forEach((s,j)=>{
+   const x=startX+j*(barW+gap),h=Math.max(0,(s.pct/100)*chartH),y=baseY-h,radius=Math.min(7,barW/2);
+   ctx.fillStyle=s.color;ctx.beginPath();ctx.moveTo(x,y+radius);ctx.quadraticCurveTo(x,y,x+radius,y);
+   ctx.lineTo(x+barW-radius,y);ctx.quadraticCurveTo(x+barW,y,x+barW,y+radius);
+   ctx.lineTo(x+barW,baseY);ctx.lineTo(x,baseY);ctx.closePath();ctx.fill();
+   ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillStyle='#173e59';ctx.font='bold 10px Arial';
+   const labelY=Math.max(25,y-25);ctx.fillText(s.pct.toFixed(1).replace('.',',')+'%',x+barW/2,labelY);
+   ctx.font='bold 9px Arial';ctx.fillStyle=s.color;ctx.fillText(s.value,x+barW/2,labelY+12);
+  });
+  ctx.fillStyle='#173e59';ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.textBaseline='top';
+  ctx.fillText(item.date.toLocaleDateString('pt-BR'),center,baseY+15);
+  ctx.fillStyle='#315c78';ctx.font='bold 11px Arial';ctx.fillText('Total: '+item.total,center,baseY+34);
+ });
+}
+
+async function exportDistribution(){
+ if(!records.length)return alert('Importe uma planilha primeiro.');
+ if(!window.html2canvas)return alert('Biblioteca de exportação não carregada.');
+ try{
+  const area=$('distributionReport');
+  const canvas=await html2canvas(area,{scale:2,backgroundColor:'#e6f3fa',useCORS:true});
+  const a=document.createElement('a');
+  let name='Distribuicao_Operacional_CT_LOS';
+  if(selectedClient)name+='_'+selectedClient.replace(/[^\w-]+/g,'_');
+  if(selectedOperation)name+='_'+selectedOperation.replace(/[^\w-]+/g,'_');
+  a.download=name+'.png';a.href=canvas.toDataURL('image/png');a.click();
+ }catch(err){alert('Erro ao exportar distribuição: '+err.message);}
+}
+
+/* FLASH REPORT | DISTRIBUIÇÃO OPERACIONAL DA FROTA */
+function getFlashRows(){
+ return rows.map(v=>({...v,group:v.group||group(v.status||''),unit:v.unit||'OUTRAS'}));
+}
+
+function renderFlashReport(){
+ const data=getFlashRows();
+ const total=data.length;
+ const exec=data.filter(v=>v.group==='exec').length;
+ const att=data.filter(v=>v.group==='attention').length;
+ const off=data.filter(v=>v.group==='offline').length;
+ const pct=n=>total?(n/total*100):0;
+ const fmtPct=n=>pct(n).toFixed(1).replace('.',',')+'%';
+
+ $('flashTotal').textContent=total.toLocaleString('pt-BR');
+ $('flashExec').textContent=exec.toLocaleString('pt-BR');
+ $('flashAtt').textContent=att.toLocaleString('pt-BR');
+ $('flashOff').textContent=off.toLocaleString('pt-BR');
+ $('flashExecPct').textContent=fmtPct(exec)+' da frota';
+ $('flashAttPct').textContent=fmtPct(att)+' da frota';
+ $('flashOffPct').textContent=fmtPct(off)+' da frota';
+
+ $('flashBarExec').style.width=pct(exec)+'%';
+ $('flashBarAtt').style.width=pct(att)+'%';
+ $('flashBarOff').style.width=pct(off)+'%';
+ $('flashBarExecText').innerHTML=exec.toLocaleString('pt-BR')+'<small>'+fmtPct(exec)+'</small>';
+ $('flashBarAttText').innerHTML=att.toLocaleString('pt-BR')+'<small>'+fmtPct(att)+'</small>';
+ $('flashBarOffText').innerHTML=off.toLocaleString('pt-BR')+'<small>'+fmtPct(off)+'</small>';
+
+ const dateFrom=$('dateFrom').value,dateTo=$('dateTo').value;
+ const filterParts=[];
+ if(selectedClient)filterParts.push('CLIENTE: '+selectedClient);
+ if(selectedOperation)filterParts.push('OPERAÇÃO: '+selectedOperation);
+ if(dateFrom||dateTo)filterParts.push('PERÍODO: '+(dateFrom||'INÍCIO')+' A '+(dateTo||'ATUAL'));
+ $('flashFilterLabel').textContent=filterParts.length?filterParts.join(' • '):'Visão consolidada da operação';
+ $('flashPeriod').textContent=filterParts.join(' • ')||'Todos os filtros';
+ $('flashDate').textContent=currentRecord&&currentRecord.createdAt?
+  new Date(currentRecord.createdAt).toLocaleDateString('pt-BR'):'Sem relatório carregado';
+
+ renderFlashUnits(data,total);
+ renderFlashInsights({total,exec,att,off});
+ renderFlashHistory();
+}
+
+function renderFlashUnits(data,total){
+ const unitList=[...units,'OUTRAS'];
+ let html='';
+ unitList.forEach(name=>{
+  const list=data.filter(v=>v.unit===name);
+  const e=list.filter(v=>v.group==='exec').length;
+  const a=list.filter(v=>v.group==='attention').length;
+  const o=list.filter(v=>v.group==='offline').length;
+  const t=list.length;
+  if(!t&&name==='OUTRAS')return;
+  html+=`<tr><td>${name}</td><td>${e}</td><td>${a}</td><td>${o}</td><td>${t}</td><td>${total?(t/total*100).toFixed(1).replace('.',','):'0,0'}%</td></tr>`;
+ });
+ const e=data.filter(v=>v.group==='exec').length;
+ const a=data.filter(v=>v.group==='attention').length;
+ const o=data.filter(v=>v.group==='offline').length;
+ html+=`<tr><td>TOTAL GERAL</td><td>${e}</td><td>${a}</td><td>${o}</td><td>${total}</td><td>${total?'100,0':'0,0'}%</td></tr>`;
+ if(!total)html='<tr><td colspan="6" class="flash-no-data">Nenhum veículo encontrado para os filtros selecionados.</td></tr>';
+ $('flashUnitBody').innerHTML=html;
+}
+
+function setFlashInsight(id,title,message,type){
+ const el=$(id);
+ el.className='flash-insight-item '+(type||'');
+ el.innerHTML='<strong>'+title+'</strong><span>'+message+'</span>';
+}
+
+function renderFlashInsights({total,exec,att,off}){
+ if(!total){
+  setFlashInsight('flashInsight1','Composição operacional','Aguardando dados para análise.','');
+  setFlashInsight('flashInsight2','Ponto de atenção','Não existem veículos no filtro atual.','warning');
+  setFlashInsight('flashInsight3','Indisponibilidade','Não existem dados suficientes para avaliar.','danger');
+  return;
+ }
+ const percent=n=>(n/total*100).toFixed(1).replace('.',',')+'%';
+ const groups=[
+  {name:'Em execução',value:exec,pct:exec/total},
+  {name:'Em atenção',value:att,pct:att/total},
+  {name:'Indisponíveis',value:off,pct:off/total}
+ ].sort((a,b)=>b.value-a.value);
+ const dominant=groups[0];
+ setFlashInsight('flashInsight1','Composição predominante',dominant.name+' representa '+percent(dominant.value)+' da frota, com '+dominant.value+' veículo(s).','');
+
+ const attentionUnits=[...units,'OUTRAS'].map(name=>({
+  name,
+  count:rows.filter(v=>v.unit===name&&v.group==='attention').length
+ })).sort((a,b)=>b.count-a.count);
+ const largestAttention=attentionUnits[0];
+ const attentionText=att?
+  att+' veículo(s) em atenção ('+percent(att)+'). Maior concentração: '+largestAttention.name+' ('+largestAttention.count+').':
+  'Não há veículos classificados em atenção no recorte atual.';
+ setFlashInsight('flashInsight2','Atenção operacional',attentionText,'warning');
+
+ const unavailableUnits=[...units,'OUTRAS'].map(name=>({
+  name,
+  count:rows.filter(v=>v.unit===name&&v.group==='offline').length
+ })).sort((a,b)=>b.count-a.count);
+ const largestOff=unavailableUnits[0];
+ const offText=off?
+  off+' veículo(s) indisponível(is) ('+percent(off)+'). Maior concentração: '+largestOff.name+' ('+largestOff.count+').':
+  'Não há veículos classificados como indisponíveis no recorte atual.';
+ setFlashInsight('flashInsight3','Disponibilidade da frota',offText,'danger');
+}
+
+function renderFlashHistory(){
+ const history=distributionData().slice(-6).reverse();
+ let html='';
+ history.forEach(item=>{
+  html+=`<tr><td>${item.date.toLocaleDateString('pt-BR')}</td><td>${item.exec}</td><td>${item.att}</td><td>${item.off}</td><td>${item.total}</td><td>${item.execPct.toFixed(1).replace('.',',')}%</td></tr>`;
+ });
+ if(!html)html='<tr><td colspan="6" class="flash-no-data">Nenhum histórico disponível para os filtros selecionados.</td></tr>';
+ $('flashHistoryBody').innerHTML=html;
+}
+
+async function exportFlashReport(){
+ if(!rows.length)return alert('Importe ou consulte um relatório antes de exportar o flash report.');
+ if(!window.html2canvas)return alert('Biblioteca de exportação não carregada.');
+ try{
+  const area=$('flashReport');
+  const canvas=await html2canvas(area,{
+   scale:2,
+   backgroundColor:'#ffffff',
+   useCORS:true,
+   logging:false,
+   windowWidth:Math.max(document.documentElement.clientWidth,1200)
+  });
+  const a=document.createElement('a');
+  let name='Flash_Report_Distribuicao_Frota_CT_LOS';
+  if(selectedClient)name+='_'+selectedClient.replace(/[^\w-]+/g,'_');
+  if(selectedOperation)name+='_'+selectedOperation.replace(/[^\w-]+/g,'_');
+  a.download=name+'.png';
+  a.href=canvas.toDataURL('image/png');
+  a.click();
+ }catch(err){
+  console.error(err);
+  alert('Erro ao exportar flash report: '+err.message);
+ }
+}
+
+function printFlashReport(){
+ if(!rows.length)return alert('Importe ou consulte um relatório antes de gerar o PDF.');
+ const style=document.createElement('style');
+ style.id='flashPrintStyle';
+ style.textContent=`
+  @media print{
+   body *{visibility:hidden!important}
+   #flashReport,#flashReport *{visibility:visible!important}
+   #flashReport{position:absolute!important;left:0!important;top:0!important;width:100%!important;margin:0!important;box-shadow:none!important}
+   #flashReport .flash-actions{display:none!important}
+   @page{size:A4 landscape;margin:8mm}
+  }`;
+ document.head.appendChild(style);
+ window.print();
+ setTimeout(()=>style.remove(),1000);
+}
+
+let resizeTimer;
+window.addEventListener('resize',()=>{
+ clearTimeout(resizeTimer);
+ resizeTimer=setTimeout(()=>{
+  renderDistribution();
+  renderFlashReport();
+ },150);
+});
+
+let dbReady;
+dbReady=openDB().then(refresh);
+dbReady.catch(e=>{
+ $('message').textContent='Erro ao iniciar histórico local: '+e.message;
+ console.error(e);
+});
+</script>
+</body>
+</html>
