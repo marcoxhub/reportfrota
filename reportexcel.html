@@ -1214,20 +1214,17 @@ async function exportDistribution(){
 
 /* FLASH REPORT | DISTRIBUIÇÃO OPERACIONAL DA FROTA */
 function getFlashRows(){
- // Cada placa entra uma única vez nos indicadores executivos.
- // Em caso de repetição, prevalece o último registro da placa na base filtrada.
- const uniqueVehicles=new Map();
- rows.forEach(v=>{
-  const plateKey=String(v.plate||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if(!plateKey)return;
-  uniqueVehicles.set(plateKey,{
-   ...v,
-   plate:String(v.plate||'').trim().toUpperCase(),
-   group:v.group||group(v.status||''),
-   unit:v.unit||'OUTRAS'
-  });
+ // Mantém todos os registros do período para acumular os status dia a dia.
+ return rows.map(v=>({...v,group:v.group||group(v.status||''),unit:v.unit||'OUTRAS'}));
+}
+function countUniqueFlashVehicles(data){
+ // O cartão Total de veículos considera cada placa apenas uma vez no período.
+ const plates=new Set();
+ data.forEach(v=>{
+  const key=String(v.plate||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(key)plates.add(key);
  });
- return [...uniqueVehicles.values()];
+ return plates.size;
 }
 
 function renderFlashReport(){
@@ -1295,21 +1292,21 @@ function setFlashInsight(id,title,message,type){
  el.innerHTML='<strong>'+title+'</strong><span>'+message+'</span>';
 }
 
-function renderFlashInsights({total,exec,att,off}){
+function renderFlashInsights({total,exec,att,off,periodRecords}){
  if(!total){
   setFlashInsight('flashInsight1','Composição operacional','Aguardando dados para análise.','');
   setFlashInsight('flashInsight2','Ponto de atenção','Não existem veículos no filtro atual.','warning');
   setFlashInsight('flashInsight3','Indisponibilidade','Não existem dados suficientes para avaliar.','danger');
   return;
  }
- const percent=n=>(n/total*100).toFixed(1).replace('.',',')+'%';
+ const percent=n=>(periodRecords?(n/periodRecords*100):0).toFixed(1).replace('.',',')+'%';
  const groups=[
   {name:'Em execução',value:exec,pct:exec/total},
   {name:'Em atenção',value:att,pct:att/total},
   {name:'Indisponíveis',value:off,pct:off/total}
  ].sort((a,b)=>b.value-a.value);
  const dominant=groups[0];
- setFlashInsight('flashInsight1','Composição predominante',dominant.name+' representa '+percent(dominant.value)+' da frota, com '+dominant.value+' veículo(s).','');
+ setFlashInsight('flashInsight1','Composição predominante',dominant.name+' representa '+percent(dominant.value)+' dos registros de status no período, com '+dominant.value+' ocorrência(s).','');
 
  const attentionUnits=[...units,'OUTRAS'].map(name=>({
   name,
@@ -1317,7 +1314,7 @@ function renderFlashInsights({total,exec,att,off}){
  })).sort((a,b)=>b.count-a.count);
  const largestAttention=attentionUnits[0];
  const attentionText=att?
-  att+' veículo(s) em atenção ('+percent(att)+'). Maior concentração: '+largestAttention.name+' ('+largestAttention.count+').':
+  att+' ocorrência(s) de veículos em atenção no período ('+percent(att)+'). Maior concentração: '+largestAttention.name+' ('+largestAttention.count+').':
   'Não há veículos classificados em atenção no recorte atual.';
  setFlashInsight('flashInsight2','Atenção operacional',attentionText,'warning');
 
@@ -1327,7 +1324,7 @@ function renderFlashInsights({total,exec,att,off}){
  })).sort((a,b)=>b.count-a.count);
  const largestOff=unavailableUnits[0];
  const offText=off?
-  off+' veículo(s) indisponível(is) ('+percent(off)+'). Maior concentração: '+largestOff.name+' ('+largestOff.count+').':
+  off+' ocorrência(s) de indisponibilidade no período ('+percent(off)+'). Maior concentração: '+largestOff.name+' ('+largestOff.count+').':
   'Não há veículos classificados como indisponíveis no recorte atual.';
  setFlashInsight('flashInsight3','Disponibilidade da frota',offText,'danger');
 }
