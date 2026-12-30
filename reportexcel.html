@@ -438,49 +438,34 @@ function extractClientFromLocal(local){
 /* CONVERTE DIFERENTES FORMATOS DE DATA DO EXCEL */
 function parseSpreadsheetDate(value){
  if(value===''||value==null)return '';
- if(value instanceof Date&&!isNaN(value)){
-  return `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
- }
- if(typeof value==='number'||/^\d+(\.\d+)?$/.test(String(value).trim())){
+ const pad=n=>String(n).padStart(2,'0');
+ const valid=(y,m,d)=>{const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;};
+ const iso=(y,m,d)=>valid(y,m,d)?String(y)+'-'+pad(m)+'-'+pad(d):'';
+ if(value instanceof Date&&!isNaN(value))return iso(value.getFullYear(),value.getMonth()+1,value.getDate());
+ if(typeof value==='number'||/^\\d+(\\.\\d+)?$/.test(String(value).trim())){
   const serial=Number(value);
-  if(serial>20000&&serial<80000){
-   const d=new Date(Date.UTC(1899,11,30)+Math.floor(serial)*86400000);
-   return d.toISOString().slice(0,10);
-  }
+  if(serial>20000&&serial<80000){const d=new Date(Date.UTC(1899,11,30)+Math.floor(serial)*86400000);return iso(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());}
  }
  const s=String(value).trim();
- let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
- if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
- m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
- if(m)return `${m[1]}-${m[2]}-${m[3]}`;
- const d=new Date(s);
- if(!isNaN(d))return d.toISOString().slice(0,10);
+ let m=s.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})(?:\\s|$)/);
+ if(m)return iso(Number(m[3]),Number(m[2]),Number(m[1]));
+ m=s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:T|\\s|$)/);
+ if(m)return iso(Number(m[1]),Number(m[2]),Number(m[3]));
  return '';
 }
 
-/*
- * IDENTIFICA TODAS AS COLUNAS DE DATA.
- * Também reconhece DTA e cabeçalhos repetidos:
- * Data, Data__2, Data__3 etc.
- */
 function getSpreadsheetDates(r){
  const dates=[];
  Object.keys(r||{}).forEach(key=>{
   const k=norm(key);
   const isDateField=
-   k==='dta'||
-   k==='date'||
-   k==='data'||
-   k.startsWith('data ')||
-   k.startsWith('data__')||
-   k.includes('data registro')||
-   k.includes('data atualizacao')||
-   k.includes('data operacao')||
-   k.includes('data posicao')||
-   k.includes('data status')||
-   k.includes('data/hora')||
-   k.includes('data e hora')||
-   k==='registro';
+   k==='dta'||k==='date'||k==='data'||k==='registro'||
+   k.startsWith('data__')||k.startsWith('date__')||
+   /(^|[^a-z])data([^a-z]|$)/.test(k)||
+   /(^|[^a-z])date([^a-z]|$)/.test(k)||
+   k.includes('registro')||k.includes('atualizacao')||
+   k.includes('referencia')||k.includes('posicao')||
+   k.includes('movimentacao')||k.includes('hora');
   if(!isDateField)return;
   const parsed=parseSpreadsheetDate(r[key]);
   if(parsed&&!dates.includes(parsed))dates.push(parsed);
@@ -567,7 +552,7 @@ function normalize(r){
 
 /* IDENTIFICA CABEÇALHOS SEM PERDER COLUNAS REPETIDAS */
 function parseWorksheet(sheet){
- const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false,blankrows:false});
+ const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:true,blankrows:false});
  if(!matrix.length)return [];
  let headerIndex=-1,bestScore=0;
  const keywords=['status','placa','veiculo','motorista','condutor','local','localizacao','unidade','operacao','cliente','data','dta','atividade'];
