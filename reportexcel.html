@@ -830,8 +830,11 @@ function renderQuickDateList(){
  const selected=$('dateFrom').value&&$('dateFrom').value===$('dateTo').value?$('dateFrom').value:'';
  list.innerHTML=days.map(day=>{
   const [y,m,d]=day.split('-');
-  return '<button type="button" class="'+(selected===day?'active':'')+'" onclick="applyQuickDate(\\''+day+'\\')"><span>'+d+'/'+m+'/'+y+'</span><small>Filtrar</small></button>';
+  return '<button type="button" data-quick-date="'+day+'" class="'+(selected===day?'active':'')+'"><span>'+d+'/'+m+'/'+y+'</span><small>Filtrar</small></button>';
  }).join('');
+ list.querySelectorAll('[data-quick-date]').forEach(button=>{
+  button.addEventListener('click',()=>applyQuickDate(button.dataset.quickDate));
+ });
 }
 function applyQuickDate(day){
  const value=day||$('quickDate').value;
