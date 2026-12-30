@@ -930,7 +930,7 @@ function render(record){
   statuses.forEach(s=>{
    const vals=units.map(u=>matrix[key][s][u]||0);
    const sum=vals.reduce((a,b)=>a+b,0);
-   html+=`<tr class="sub"><td><button type="button" class="status-expand-btn" data-status="${encodeURIComponent(s)}" onclick="toggleStatusPlates(this)" aria-label="Mostrar placas de ${s}" style="margin-right:8px;width:22px;height:22px;border:1px solid #9aa9bd;border-radius:5px;background:#fff;color:#174a9b;font-weight:800;cursor:pointer">+</button>${s}</td>${vals.map(v=>`<td>${v||'–'}</td>`).join('')}<td class="total-col">${sum}</td></tr>`;
+   html+=`<tr class="sub"><td><button type="button" class="status-expand-btn" data-status="${encodeURIComponent(s)}" aria-label="Expandir placas de ${s}" title="Clique para ver as placas" style="display:inline-flex!important;align-items:center;justify-content:center;margin-right:9px;width:26px;height:26px;min-width:26px;border:1px solid #174a9b;border-radius:6px;background:#174a9b;color:#fff;font-size:18px;line-height:1;font-weight:900;cursor:pointer;vertical-align:middle">+</button><span>${s}</span></td>${vals.map(v=>`<td>${v||'–'}</td>`).join('')}<td class="total-col">${sum}</td></tr>`;
   });
  });
  const totals=units.map(u=>rows.filter(r=>r.unit===u).length);
@@ -944,18 +944,40 @@ function toggleStatusPlates(button){
  const row=button.closest('tr');
  const next=row.nextElementSibling;
  if(next&&next.classList.contains('status-plates-detail')){
-  next.remove();button.textContent='+';return;
+  next.remove();
+  button.textContent='+';
+  button.setAttribute('aria-label','Expandir placas de '+status);
+  return;
  }
  document.querySelectorAll('#tbody .status-plates-detail').forEach(el=>el.remove());
- document.querySelectorAll('#tbody .status-expand-btn').forEach(el=>el.textContent='+');
+ document.querySelectorAll('#tbody .status-expand-btn').forEach(el=>{el.textContent='+';el.setAttribute('aria-label','Expandir placas');});
  const matches=rows.filter(r=>String(r.status||'')===status).sort((a,b)=>String(a.plate||'').localeCompare(String(b.plate||''),'pt-BR'));
  const detail=document.createElement('tr');
  detail.className='status-plates-detail';
- const items=matches.map(r=>`<span style="display:inline-flex;gap:6px;align-items:center;margin:4px;padding:7px 10px;border-radius:7px;background:#edf3fa;color:#173b68;font-size:12px;font-weight:700"><b>${String(r.plate||'SEM PLACA')}</b><small style="color:#60738b;font-weight:500">${String(r.unit||'')}</small></span>`).join('');
- detail.innerHTML=`<td colspan="5" style="padding:12px 16px;background:#f7faff;text-align:left"><div style="font-weight:800;color:#174a9b;margin-bottom:5px">${status} — ${matches.length} placa(s)</div><div>${items||'Nenhuma placa encontrada para este status.'}</div></td>`;
- row.parentNode.insertBefore(detail,row.nextSibling);
- button.textContent='−';
+ const cell=document.createElement('td');
+ cell.colSpan=5;
+ cell.style.cssText='padding:13px 16px;background:#f1f6fd;text-align:left;border-left:4px solid #174a9b';
+ const heading=document.createElement('div');
+ heading.textContent=status+' — '+matches.length+' placa(s)';
+ heading.style.cssText='font-weight:800;color:#174a9b;margin-bottom:9px';
+ cell.appendChild(heading);
+ const list=document.createElement('div');
+ list.style.cssText='display:flex;flex-wrap:wrap;gap:7px';
+ matches.forEach(r=>{
+  const item=document.createElement('span');
+  item.style.cssText='display:inline-flex;gap:7px;align-items:center;padding:8px 11px;border-radius:7px;background:#fff;border:1px solid #d5e0ef;color:#173b68;font-size:12px;font-weight:700';
+  const plate=document.createElement('b'); plate.textContent=r.plate||'SEM PLACA'; item.appendChild(plate);
+  const unit=document.createElement('small'); unit.textContent=r.unit||''; unit.style.cssText='color:#60738b;font-weight:500'; item.appendChild(unit);
+  list.appendChild(item);
+ });
+ if(!matches.length){const empty=document.createElement('span');empty.textContent='Nenhuma placa encontrada para este status.';empty.style.color='#60738b';list.appendChild(empty);}
+ cell.appendChild(list); detail.appendChild(cell); row.parentNode.insertBefore(detail,row.nextSibling);
+ button.textContent='−'; button.setAttribute('aria-label','Recolher placas de '+status);
 }
+document.addEventListener('click',function(event){
+ const button=event.target.closest&&event.target.closest('#tbody .status-expand-btn');
+ if(button){event.preventDefault();toggleStatusPlates(button);}
+});
 
 /* HISTÓRICO */
 async function refresh(){
