@@ -45,6 +45,15 @@ input[type=file]{display:none}
 .card.off{border-left-color:var(--red);background:linear-gradient(100deg,#fff6f7,#fff)}
 .num{font-size:38px;line-height:1;font-weight:bold;color:var(--blue)}
 .att .num{color:#d8953d}.off .num{color:#cf2944}
+
+.status-hover-card{position:relative;cursor:help}
+.status-hover-list{display:none;position:absolute;z-index:50;top:calc(100% + 7px);left:0;width:min(390px,80vw);max-height:320px;overflow:auto;padding:12px;background:#fff;border:1px solid #cbd7e5;border-radius:9px;box-shadow:0 10px 28px #10234b2b;color:#26364b;text-align:left}
+.status-hover-card:hover .status-hover-list,.status-hover-card:focus-within .status-hover-list{display:block}
+.status-hover-title{font-size:11px;font-weight:800;letter-spacing:.4px;margin-bottom:8px;color:#173e65}
+.status-hover-row{display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border-top:1px solid #edf1f5;font-size:11px}
+.status-hover-row strong{white-space:nowrap;color:#173e65}
+.status-hover-row span{color:#586779;text-align:right}
+.status-hover-empty{font-size:11px;color:#78879a;padding:5px 0}
 .card-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
 .card-description{font-size:10px;line-height:1.35;color:#718096;font-weight:normal}
 .card-label{font-size:13px;font-weight:bold;color:#303b4b}
@@ -292,9 +301,9 @@ header,.card,.bar,thead th,.group td,.grand td{print-color-adjust:exact;-webkit-
 <span id="barOff" style="background:#e51f3d;width:0"></span>
 </div>
 <div class="cards">
-<div class="card"><span class="num" id="exec">0</span><div class="card-copy"><span class="card-label">Em execução</span><span class="card-description">Em carregamento, em trânsito carregado ou no cliente.</span></div><span class="percent" id="execPct">0,0%</span></div>
-<div class="card att"><span class="num" id="att">0</span><div class="card-copy"><span class="card-label">Em atenção</span><span class="card-description">Em pátio ou em outras situações que exigem acompanhamento.</span></div><span class="percent" id="attPct">0,0%</span></div>
-<div class="card off"><span class="num" id="off">0</span><div class="card-copy"><span class="card-label">Indisponíveis</span><span class="card-description">Em manutenção ou indisponíveis para operação.</span></div><span class="percent" id="offPct">0,0%</span></div>
+<div class="card status-hover-card"><span class="num" id="exec">0</span><div class="card-copy"><span class="card-label">Em execução</span><span class="card-description">Em carregamento, em trânsito carregado ou no cliente.</span></div><span class="percent" id="execPct">0,0%</span><div class="status-hover-list" id="execHoverList"></div></div>
+<div class="card att status-hover-card"><span class="num" id="att">0</span><div class="card-copy"><span class="card-label">Em atenção</span><span class="card-description">Em pátio ou em outras situações que exigem acompanhamento.</span></div><span class="percent" id="attPct">0,0%</span><div class="status-hover-list" id="attHoverList"></div></div>
+<div class="card off status-hover-card"><span class="num" id="off">0</span><div class="card-copy"><span class="card-label">Indisponíveis</span><span class="card-description">Em manutenção ou indisponíveis para operação.</span></div><span class="percent" id="offPct">0,0%</span><div class="status-hover-list" id="offHoverList"></div></div>
 </div>
 <div class="section-title"><span>Distribuição por status e unidade</span><small>Quantidade de veículos</small></div>
 <div class="tablebox">
@@ -908,6 +917,14 @@ function render(record){
   if(!matrix[r.group])matrix[r.group]={};
   if(!matrix[r.group][r.status])matrix[r.group][r.status]={};
   matrix[r.group][r.status][r.unit]=(matrix[r.group][r.status][r.unit]||0)+1;
+ });
+ const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const hoverGroups=[['exec','exec','EM EXECUÇÃO'],['att','attention','EM ATENÇÃO'],['off','offline','INDISPONÍVEIS']];
+ hoverGroups.forEach(([id,key,title])=>{
+  const list=$(id+'HoverList');
+  const vehicles=rows.filter(v=>v.group===key).slice().sort((a,b)=>String(a.plate||'').localeCompare(String(b.plate||''),'pt-BR'));
+  list.innerHTML='<div class="status-hover-title">'+title+' — '+vehicles.length+' VEÍCULO(S)</div>'+
+   (vehicles.length?vehicles.map(v=>'<div class="status-hover-row"><strong>'+escapeHtml(v.plate||'PLACA NÃO INFORMADA')+'</strong><span>'+escapeHtml(v.status||'Status não informado')+'</span></div>').join(''):'<div class="status-hover-empty">Nenhum veículo nesta categoria.</div>');
  });
  const pct=n=>total?(n/total*100).toFixed(1).replace('.',',')+'%':'0,0%';
  $('date').textContent=record.createdAt?new Date(record.createdAt).toLocaleDateString('pt-BR'):'--/--/----';
