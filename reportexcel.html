@@ -1121,6 +1121,30 @@ function distributionData(){
   offPct:item.total?item.off/item.total*100:0
  }));
 }
+function countUniqueDistributionVehicles(){
+ const dateFrom=$('dateFrom').value,dateTo=$('dateTo').value;
+ const plates=new Set();
+ records.filter(r=>Array.isArray(r.rows)&&r.rows.length).forEach(r=>{
+  r.rows.forEach(v=>{
+   const client=(v.client||extractClientFromLocal(v.local)||'').toUpperCase();
+   const operation=String(v.operation||'').trim().toUpperCase();
+   if(selectedClient&&client!==selectedClient)return;
+   if(selectedOperation&&operation!==selectedOperation)return;
+   const dates=Array.isArray(v.registeredDates)&&v.registeredDates.length
+    ?v.registeredDates
+    :(v.registeredDate?[v.registeredDate]:[]);
+   const inPeriod=dates.some(value=>{
+    const day=String(value||'').slice(0,10);
+    return day&&(!dateFrom||day>=dateFrom)&&(!dateTo||day<=dateTo);
+   });
+   if(!inPeriod)return;
+   const plate=String(v.plate||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+   if(plate)plates.add(plate);
+  });
+ });
+ return plates.size;
+}
+
 function renderDistribution(){
  const data=distributionData(),canvas=$('distributionChart'),empty=$('distEmpty');
  if(!data.length){
@@ -1150,7 +1174,7 @@ function renderDistribution(){
  $('distExec').textContent=periodTotals.exec.toLocaleString('pt-BR');
  $('distAtt').textContent=periodTotals.att.toLocaleString('pt-BR');
  $('distOff').textContent=periodTotals.off.toLocaleString('pt-BR');
- $('distKpiTotal').textContent=periodTotals.total.toLocaleString('pt-BR');
+ $('distKpiTotal').textContent=countUniqueDistributionVehicles().toLocaleString('pt-BR');
  const periodStatusTotal=periodTotals.exec+periodTotals.att+periodTotals.off;
  const periodPct=n=>periodStatusTotal?n/periodStatusTotal*100:0;
  $('distExecPct').textContent=periodPct(periodTotals.exec).toFixed(1).replace('.',',')+'% do período';
