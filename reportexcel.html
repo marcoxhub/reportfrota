@@ -458,14 +458,14 @@ function parseSpreadsheetDate(value){
  const valid=(y,m,d)=>{const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;};
  const iso=(y,m,d)=>valid(y,m,d)?String(y)+'-'+pad(m)+'-'+pad(d):'';
  if(value instanceof Date&&!isNaN(value))return iso(value.getFullYear(),value.getMonth()+1,value.getDate());
- if(typeof value==='number'||/^\\d+(\\.\\d+)?$/.test(String(value).trim())){
+ if(typeof value==='number'||/^\d+(\.\d+)?$/.test(String(value).trim())){
   const serial=Number(value);
   if(serial>20000&&serial<80000){const d=new Date(Date.UTC(1899,11,30)+Math.floor(serial)*86400000);return iso(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());}
  }
  const s=String(value).trim();
- let m=s.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})(?:\\s|$)/);
+ let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:\s|$)/);
  if(m)return iso(Number(m[3]),Number(m[2]),Number(m[1]));
- m=s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:T|\\s|$)/);
+ m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:T|\s|$)/);
  if(m)return iso(Number(m[1]),Number(m[2]),Number(m[3]));
  return '';
 }
@@ -819,7 +819,7 @@ function getAvailableDistributionDates(){
  const days=new Set();
  records.forEach(r=>(r.rows||[]).forEach(v=>{
   const dates=Array.isArray(v.registeredDates)&&v.registeredDates.length?v.registeredDates:(v.registeredDate?[v.registeredDate]:[]);
-  dates.forEach(value=>{const day=String(value||'').slice(0,10);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(day))days.add(day);});
+  dates.forEach(value=>{const day=String(value||'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(day))days.add(day);});
  }));
  return [...days].sort((a,b)=>b.localeCompare(a));
 }
