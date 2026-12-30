@@ -1427,7 +1427,8 @@ function printFlashReport(){
   @media print{
    @page{size:A4 landscape;margin:8mm}
    html,body{width:100%!important;min-height:0!important;margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important}
-   body>.quick-sidebar{display:none!important}
+   body>.quick-sidebar,.quick-sidebar,.quick-sidebar *{display:none!important;visibility:hidden!important}
+   body{padding-left:0!important}
    body>.wrap{display:block!important;position:static!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important}
    body>.wrap>header,
    body>.wrap>.toolbar,
