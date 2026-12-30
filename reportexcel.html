@@ -1214,7 +1214,20 @@ async function exportDistribution(){
 
 /* FLASH REPORT | DISTRIBUIÇÃO OPERACIONAL DA FROTA */
 function getFlashRows(){
- return rows.map(v=>({...v,group:v.group||group(v.status||''),unit:v.unit||'OUTRAS'}));
+ // Cada placa entra uma única vez nos indicadores executivos.
+ // Em caso de repetição, prevalece o último registro da placa na base filtrada.
+ const uniqueVehicles=new Map();
+ rows.forEach(v=>{
+  const plateKey=String(v.plate||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!plateKey)return;
+  uniqueVehicles.set(plateKey,{
+   ...v,
+   plate:String(v.plate||'').trim().toUpperCase(),
+   group:v.group||group(v.status||''),
+   unit:v.unit||'OUTRAS'
+  });
+ });
+ return [...uniqueVehicles.values()];
 }
 
 function renderFlashReport(){
