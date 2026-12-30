@@ -911,10 +911,10 @@ function applyFilters(){
 }
 
 function clearFilters(){
- selectedClient='';
- selectedOperation='';
- $('clientFilter').value='';
- $('operationFilter').value='';
+ selectedClient=[];
+ selectedOperation=[];
+ populateClientFilter();
+ populateOperationFilter();
  $('dateFrom').value='';
  $('dateTo').value='';
  applyFilters();
@@ -1035,7 +1035,7 @@ async function openRecord(id){
  selectedClient='';selectedOperation='';
  $('dateFrom').value='';$('dateTo').value='';
  populateClientFilter();populateOperationFilter();
- $('clientFilter').value='';$('operationFilter').value='';
+ selectedClient=[];selectedOperation=[];populateClientFilter();populateOperationFilter();
  $('hub').textContent='● '+(r.hub||'HUB 02');
  applyFilters();
  $('historySelect').value=id;
@@ -1059,8 +1059,8 @@ async function deleteHistory(){
  if(currentId===id){
   rows=[];allRows=[];currentId=null;currentRecord=null;
   $('tbody').innerHTML='<tr><td colspan="5">Relatório excluído. Importe outro arquivo.</td></tr>';
-  $('clientFilter').innerHTML='<option value="">Todos os clientes</option>';
-  $('operationFilter').innerHTML='<option value="">Todas as operações</option>';
+  $('clientFilterOptions').innerHTML='';$('clientFilter').querySelector('summary').textContent='Todos os clientes';
+  $('operationFilterOptions').innerHTML='';$('operationFilter').querySelector('summary').textContent='Todas as operações';
   $('dateFrom').value='';$('dateTo').value='';
   $('hub').textContent='● HUB 02';
   $('totalTop').textContent='0';
@@ -1187,8 +1187,8 @@ function countUniqueDistributionVehicles(){
   r.rows.forEach(v=>{
    const client=(v.client||extractClientFromLocal(v.local)||'').toUpperCase();
    const operation=String(v.operation||'').trim().toUpperCase();
-   if(selectedClient&&client!==selectedClient)return;
-   if(selectedOperation&&operation!==selectedOperation)return;
+   if(selectedClient.length&&!selectedClient.includes(client))return;
+   if(selectedOperation.length&&!selectedOperation.includes(operation))return;
    const dates=Array.isArray(v.registeredDates)&&v.registeredDates.length
     ?v.registeredDates
     :(v.registeredDate?[v.registeredDate]:[]);
