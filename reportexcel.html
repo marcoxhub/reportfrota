@@ -45,6 +45,8 @@ input[type=file]{display:none}
 .card.off{border-left-color:var(--red);background:linear-gradient(100deg,#fff6f7,#fff)}
 .num{font-size:38px;line-height:1;font-weight:bold;color:var(--blue)}
 .att .num{color:#d8953d}.off .num{color:#cf2944}
+.card-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+.card-description{font-size:10px;line-height:1.35;color:#718096;font-weight:normal}
 .card-label{font-size:13px;font-weight:bold;color:#303b4b}
 .percent{margin-left:auto;font-size:13px;font-weight:bold;color:#52647f}
 .att .percent{color:#c18a3e}.off .percent{color:#c63b50}
@@ -290,9 +292,9 @@ header,.card,.bar,thead th,.group td,.grand td{print-color-adjust:exact;-webkit-
 <span id="barOff" style="background:#e51f3d;width:0"></span>
 </div>
 <div class="cards">
-<div class="card"><span class="num" id="exec">0</span><span class="card-label">Em execução</span><span class="percent" id="execPct">0,0%</span></div>
-<div class="card att"><span class="num" id="att">0</span><span class="card-label">Em atenção</span><span class="percent" id="attPct">0,0%</span></div>
-<div class="card off"><span class="num" id="off">0</span><span class="card-label">Indisponíveis</span><span class="percent" id="offPct">0,0%</span></div>
+<div class="card"><span class="num" id="exec">0</span><div class="card-copy"><span class="card-label">Em execução</span><span class="card-description">Em carregamento, em trânsito carregado ou no cliente.</span></div><span class="percent" id="execPct">0,0%</span></div>
+<div class="card att"><span class="num" id="att">0</span><div class="card-copy"><span class="card-label">Em atenção</span><span class="card-description">Em pátio ou em outras situações que exigem acompanhamento.</span></div><span class="percent" id="attPct">0,0%</span></div>
+<div class="card off"><span class="num" id="off">0</span><div class="card-copy"><span class="card-label">Indisponíveis</span><span class="card-description">Em manutenção ou indisponíveis para operação.</span></div><span class="percent" id="offPct">0,0%</span></div>
 </div>
 <div class="section-title"><span>Distribuição por status e unidade</span><small>Quantidade de veículos</small></div>
 <div class="tablebox">
