@@ -30,6 +30,18 @@ button:hover,.filebtn:hover{filter:brightness(.95)}
 input[type=file]{display:none}
 .msg{font-size:11px;color:var(--muted);margin-left:auto}
 .client-filter{display:flex;align-items:center;gap:8px;padding:5px 10px;background:#f3f6fa;border:1px solid #dce4ef;border-radius:7px}
+.multi-filter{align-items:center}
+.multi-filter>label{color:#34445c;font-size:11px;font-weight:bold;white-space:nowrap}
+.multi-select{position:relative;min-width:190px;max-width:270px}
+.multi-select summary{list-style:none;cursor:pointer;min-width:170px;padding:8px 27px 8px 10px;border:1px solid #cbd6e3;border-radius:5px;background:#fff;color:#253246;font-size:11px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+.multi-select summary::-webkit-details-marker{display:none}
+.multi-select summary:after{content:"▾";position:absolute;right:9px;top:7px;color:#52647f}
+.multi-select[open] summary:after{content:"▴"}
+.multi-options{position:absolute;top:calc(100% + 5px);left:0;z-index:100;min-width:230px;max-width:300px;max-height:280px;overflow:auto;padding:8px;background:#fff;border:1px solid #cbd6e3;border-radius:7px;box-shadow:0 9px 24px #10234b24}
+.multi-option{display:flex;align-items:center;gap:8px;padding:7px 5px;font-size:11px;color:#253246;cursor:pointer}
+.multi-option:hover{background:#f1f5fa}
+.multi-option input{accent-color:#174a9b}
+.multi-empty{padding:8px;color:#8491a2;font-size:11px}
 .client-filter label{color:#34445c;font-size:11px;font-weight:bold;white-space:nowrap}
 .client-filter select,.client-filter input{min-width:145px;max-width:280px;border:1px solid #cbd6e3;border-radius:5px;padding:8px 10px;color:#253246;background:white;font-size:11px;font-weight:bold;outline:none}
 .date-filter input{min-width:125px;width:135px}
@@ -278,13 +290,13 @@ header,.card,.bar,thead th,.group td,.grand td{print-color-adjust:exact;-webkit-
 <button onclick="backup()">Baixar backup</button>
 <label class="filebtn" for="restore">Restaurar backup</label>
 <input id="restore" type="file" accept=".json">
-<div class="client-filter">
-<label for="clientFilter">CLIENTE:</label>
-<select id="clientFilter" onchange="applyFilters()"><option value="">Todos os clientes</option></select>
+<div class="client-filter multi-filter">
+<label>CLIENTE:</label>
+<details class="multi-select" id="clientFilter"><summary>Todos os clientes</summary><div class="multi-options" id="clientFilterOptions"></div></details>
 </div>
-<div class="client-filter">
-<label for="operationFilter">OPERAÇÃO:</label>
-<select id="operationFilter" onchange="applyFilters()"><option value="">Todas as operações</option></select>
+<div class="client-filter multi-filter">
+<label>OPERAÇÃO:</label>
+<details class="multi-select" id="operationFilter"><summary>Todas as operações</summary><div class="multi-options" id="operationFilterOptions"></div></details>
 </div>
 <div class="client-filter date-filter">
 <label for="dateFrom">DATA DE:</label>
@@ -438,7 +450,7 @@ const DB='CTLOSFrotaHistorico';
 const STORE='reports';
 const DELETE_PASSWORD='ctlos';
 let database,rows=[],allRows=[],records=[],currentId=null,currentRecord=null;
-let selectedClient='',selectedOperation='';
+let selectedClient=[],selectedOperation=[];
 const units=['APODI','GRANEL GERAL','M-DIAS'];
 const $=id=>document.getElementById(id);
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
@@ -728,10 +740,10 @@ window.importExcelSelected=async e=>{
   currentId=id;
   currentRecord={...record,id};
   allRows=[...imported];
-  selectedClient='';
-  selectedOperation='';
-  $('clientFilter').value='';
-  $('operationFilter').value='';
+  selectedClient=[];
+  selectedOperation=[];
+  selectedClient=[];populateClientFilter();
+  selectedOperation=[];populateOperationFilter();
   $('dateFrom').value='';
   $('dateTo').value='';
   $('hub').textContent='● '+record.hub;
@@ -791,46 +803,40 @@ async function exportImportedFile(){
  }
 }
 
-function populateClientFilter(){
- const select=$('clientFilter'),previous=selectedClient,clients=new Set();
- records.forEach(record=>(record.rows||[]).forEach(v=>{
-  const client=v.client||extractClientFromLocal(v.local);
-  if(client)clients.add(client.toUpperCase());
- }));
- allRows.forEach(v=>{
-  const client=v.client||extractClientFromLocal(v.local);
-  if(client)clients.add(client.toUpperCase());
- });
- const sorted=[...clients].sort((a,b)=>a.localeCompare(b,'pt-BR'));
- select.innerHTML='<option value="">Todos os clientes</option>';
- sorted.forEach(client=>{
-  const option=document.createElement('option');
-  option.value=client;option.textContent=client;select.appendChild(option);
- });
- if(sorted.includes(previous)){select.value=previous;selectedClient=previous;}
- else{selectedClient='';select.value='';}
-}
-
-function populateOperationFilter(){
- const select=$('operationFilter'),previous=selectedOperation,operations=new Set();
- allRows.forEach(v=>{
-  const operation=String(v.operation||'').trim().toUpperCase();
-  if(operation)operations.add(operation);
- });
- if(!operations.size){
-  allRows.forEach(v=>{
-   const operation=String(v.unit||'').trim().toUpperCase();
-   if(operation&&operation!=='OUTRAS')operations.add(operation);
+function renderMultiFilter(id,values,selected,labelAll){
+ const root=$(id),options=$(id+'Options');if(!root||!options)return;
+ root.querySelector('summary').textContent=selected.length?selected.length+' selecionado(s)':labelAll;
+ options.innerHTML='';
+ if(!values.length){options.innerHTML='<div class="multi-empty">Nenhuma opção disponível.</div>';return;}
+ values.forEach(value=>{
+  const label=document.createElement('label');label.className='multi-option';
+  const check=document.createElement('input');check.type='checkbox';check.value=value;check.checked=selected.includes(value);
+  check.addEventListener('change',()=>{
+   const target=id==='clientFilter'?selectedClient:selectedOperation;
+   const index=target.indexOf(value);
+   if(check.checked&&index<0)target.push(value);
+   if(!check.checked&&index>=0)target.splice(index,1);
+   applyFilters();renderMultiFilter(id,values,target,labelAll);root.open=true;
   });
- }
- const sorted=[...operations].sort((a,b)=>a.localeCompare(b,'pt-BR'));
- select.innerHTML='<option value="">Todas as operações</option>';
- sorted.forEach(operation=>{
-  const option=document.createElement('option');
-  option.value=operation;option.textContent=operation;select.appendChild(option);
+  const caption=document.createElement('span');caption.textContent=value;
+  label.append(check,caption);options.appendChild(label);
  });
- if(sorted.includes(previous)){select.value=previous;selectedOperation=previous;}
- else{selectedOperation='';select.value='';}
+}
+function populateClientFilter(){
+ const previous=[...selectedClient],clients=new Set();
+ records.forEach(record=>(record.rows||[]).forEach(v=>{const client=v.client||extractClientFromLocal(v.local);if(client)clients.add(client.toUpperCase());}));
+ allRows.forEach(v=>{const client=v.client||extractClientFromLocal(v.local);if(client)clients.add(client.toUpperCase());});
+ const sorted=[...clients].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ selectedClient=previous.filter(v=>sorted.includes(v));
+ renderMultiFilter('clientFilter',sorted,selectedClient,'Todos os clientes');
+}
+function populateOperationFilter(){
+ const previous=[...selectedOperation],operations=new Set();
+ allRows.forEach(v=>{const operation=String(v.operation||'').trim().toUpperCase();if(operation)operations.add(operation);});
+ if(!operations.size)allRows.forEach(v=>{const operation=String(v.unit||'').trim().toUpperCase();if(operation&&operation!=='OUTRAS')operations.add(operation);});
+ const sorted=[...operations].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ selectedOperation=previous.filter(v=>sorted.includes(v));
+ renderMultiFilter('operationFilter',sorted,selectedOperation,'Todas as operações');
 }
 
 function getAvailableDistributionDates(){
@@ -878,8 +884,8 @@ function clearQuickDate(){
  $('distributionReport').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function applyFilters(){
- selectedClient=$('clientFilter').value||'';
- selectedOperation=$('operationFilter').value||'';
+ /* Seleção múltipla mantida pelos checkboxes. */
+ /* Seleção múltipla mantida pelos checkboxes. */
  const dateFrom=$('dateFrom').value;
  const dateTo=$('dateTo').value;
  if($('quickDateFrom'))$('quickDateFrom').value=dateFrom;
@@ -889,8 +895,8 @@ function applyFilters(){
   const client=(v.client||extractClientFromLocal(v.local)||'').toUpperCase();
   const operation=String(v.operation||'').trim().toUpperCase();
   const matchesDate=matchesDateRange(v,dateFrom,dateTo);
-  return (!selectedClient||client===selectedClient)&&
-   (!selectedOperation||operation===selectedOperation)&&matchesDate;
+  return (!selectedClient.length||selectedClient.includes(client))&&
+   (!selectedOperation.length||selectedOperation.includes(operation))&&matchesDate;
  });
 
  if(currentRecord)render({...currentRecord,total:rows.length});
@@ -898,8 +904,8 @@ function applyFilters(){
  renderFlashReport();
 
  const filters=[];
- if(selectedClient)filters.push('Cliente: '+selectedClient);
- if(selectedOperation)filters.push('Operação: '+selectedOperation);
+ if(selectedClient.length)filters.push('Clientes: '+selectedClient.join(', '));
+ if(selectedOperation.length)filters.push('Operações: '+selectedOperation.join(', '));
  if(dateFrom||dateTo)filters.push('Data da planilha: '+(dateFrom||'início')+' até '+(dateTo||'hoje'));
  $('message').textContent=filters.length?filters.join(' • ')+' • '+rows.length+' veículos':'Exibindo todos os registros • '+rows.length+' veículos';
 }
@@ -1150,8 +1156,8 @@ function distributionData(){
     :(v.registeredDate?[v.registeredDate]:[]);
    const client=(v.client||extractClientFromLocal(v.local)||'').toUpperCase();
    const operation=String(v.operation||'').trim().toUpperCase();
-   if(selectedClient&&client!==selectedClient)return;
-   if(selectedOperation&&operation!==selectedOperation)return;
+   if(selectedClient.length&&!selectedClient.includes(client))return;
+   if(selectedOperation.length&&!selectedOperation.includes(operation))return;
    const statusGroup=v.group||group(v.status||'');
    const uniqueDates=[...new Set(dates.map(value=>String(value||'').slice(0,10)).filter(Boolean))];
    uniqueDates.forEach(day=>{
