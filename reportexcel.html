@@ -908,18 +908,21 @@ function clearFilters(){
 /* RELATÓRIO PRINCIPAL */
 function getUniquePlateRows(source){
  const byPlate=new Map();
- const withoutPlate=[];
  (source||[]).forEach((r,index)=>{
-  const plate=String(r.plate||'').trim().toUpperCase();
-  if(!plate){withoutPlate.push(r);return;}
-  const dates=[...(Array.isArray(r.registeredDates)?r.registeredDates:[]),r.registeredDate||''].filter(Boolean).map(String).sort();
+  // A mesma placa nos relatórios dos dias 29 e 30 representa um único veículo.
+  // Remove espaços, hífens, pontos e demais caracteres de formatação antes de comparar.
+  const plateKey=String(r.plate||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!plateKey)return;
+  const dates=[...(Array.isArray(r.registeredDates)?r.registeredDates:[]),r.registeredDate||'']
+   .filter(Boolean).map(value=>String(value).slice(0,10)).sort();
   const latestDate=dates[dates.length-1]||'';
-  const previous=byPlate.get(plate);
-  if(!previous||latestDate>=previous.latestDate){
-   byPlate.set(plate,{row:r,latestDate,index});
+  const previous=byPlate.get(plateKey);
+  // Se a placa aparece em mais de um dia, mantém somente sua linha mais recente.
+  if(!previous||latestDate>previous.latestDate||(latestDate===previous.latestDate&&index>previous.index)){
+   byPlate.set(plateKey,{row:r,latestDate,index});
   }
  });
- return [...byPlate.values()].sort((a,b)=>a.index-b.index).map(item=>item.row).concat(withoutPlate);
+ return [...byPlate.values()].sort((a,b)=>a.index-b.index).map(item=>item.row);
 }
 
 function renderStatusHoverLists(){
