@@ -909,15 +909,14 @@ function clearFilters(){
 function getUniquePlateRows(source){
  const byPlate=new Map();
  (source||[]).forEach((r,index)=>{
-  // A mesma placa nos relatórios dos dias 29 e 30 representa um único veículo.
-  // Remove espaços, hífens, pontos e demais caracteres de formatação antes de comparar.
-  const plateKey=String(r.plate||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  // Placas são comparadas sem espaços, hífens ou pontos.
+  // Ex.: ABC-1D23 e ABC1D23 passam a ser a mesma identificação.
+  const plateKey=String(r.plate||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!plateKey)return;
   const dates=[...(Array.isArray(r.registeredDates)?r.registeredDates:[]),r.registeredDate||'']
    .filter(Boolean).map(value=>String(value).slice(0,10)).sort();
   const latestDate=dates[dates.length-1]||'';
   const previous=byPlate.get(plateKey);
-  // Se a placa aparece em mais de um dia, mantém somente sua linha mais recente.
   if(!previous||latestDate>previous.latestDate||(latestDate===previous.latestDate&&index>previous.index)){
    byPlate.set(plateKey,{row:r,latestDate,index});
   }
