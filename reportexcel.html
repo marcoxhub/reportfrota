@@ -1135,6 +1135,10 @@ function renderDistribution(){
  }
  canvas.style.display='block';empty.style.display='none';
  const chartData=data.slice(-8),first=chartData[0].date,last=chartData[chartData.length-1].date,latest=chartData[chartData.length-1];
+ const periodTotals=chartData.reduce((sum,item)=>{
+  sum.exec+=item.exec;sum.att+=item.att;sum.off+=item.off;sum.total+=item.total;
+  return sum;
+ },{exec:0,att:0,off:0,total:0});
  const fmt=d=>d.toLocaleDateString('pt-BR');
  const labels=[];
  if(selectedClient)labels.push('CLIENTE: '+selectedClient);
@@ -1142,13 +1146,16 @@ function renderDistribution(){
  if($('dateFrom').value||$('dateTo').value)labels.push('DATA DA PLANILHA: '+($('dateFrom').value||'início')+' ATÉ '+($('dateTo').value||'hoje'));
  labels.push(chartData.length===1?fmt(last):fmt(first)+' A '+fmt(last));
  $('distPeriod').textContent=labels.join(' • ');
- $('distExec').textContent=latest.exec.toLocaleString('pt-BR');
- $('distAtt').textContent=latest.att.toLocaleString('pt-BR');
- $('distOff').textContent=latest.off.toLocaleString('pt-BR');
- $('distKpiTotal').textContent=latest.total.toLocaleString('pt-BR');
- $('distExecPct').textContent=latest.execPct.toFixed(1).replace('.',',')+'% da frota';
- $('distAttPct').textContent=latest.attPct.toFixed(1).replace('.',',')+'% da frota';
- $('distOffPct').textContent=latest.offPct.toFixed(1).replace('.',',')+'% da frota';
+ // Indicadores acumulados de todas as datas do período selecionado.
+ $('distExec').textContent=periodTotals.exec.toLocaleString('pt-BR');
+ $('distAtt').textContent=periodTotals.att.toLocaleString('pt-BR');
+ $('distOff').textContent=periodTotals.off.toLocaleString('pt-BR');
+ $('distKpiTotal').textContent=periodTotals.total.toLocaleString('pt-BR');
+ const periodStatusTotal=periodTotals.exec+periodTotals.att+periodTotals.off;
+ const periodPct=n=>periodStatusTotal?n/periodStatusTotal*100:0;
+ $('distExecPct').textContent=periodPct(periodTotals.exec).toFixed(1).replace('.',',')+'% do período';
+ $('distAttPct').textContent=periodPct(periodTotals.att).toFixed(1).replace('.',',')+'% do período';
+ $('distOffPct').textContent=periodPct(periodTotals.off).toFixed(1).replace('.',',')+'% do período';
  $('distTotal').textContent=latest.total.toLocaleString('pt-BR');
  $('distTotalDate').textContent=last.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
  const previous=chartData.length>1?chartData[chartData.length-2]:null;
@@ -1251,11 +1258,12 @@ function countUniqueFlashVehicles(data){
 
 function renderFlashReport(){
  const data=getFlashRows();
- const total=data.length;
+ const total=countUniqueFlashVehicles(data);
  const exec=data.filter(v=>v.group==='exec').length;
  const att=data.filter(v=>v.group==='attention').length;
  const off=data.filter(v=>v.group==='offline').length;
- const pct=n=>total?(n/total*100):0;
+ const periodStatusTotal=exec+att+off;
+ const pct=n=>periodStatusTotal?(n/periodStatusTotal*100):0;
  const fmtPct=n=>pct(n).toFixed(1).replace('.',',')+'%';
 
  $('flashTotal').textContent=total.toLocaleString('pt-BR');
@@ -1284,7 +1292,7 @@ function renderFlashReport(){
   new Date(currentRecord.createdAt).toLocaleDateString('pt-BR'):'Sem relatório carregado';
 
  renderFlashUnits(data,total);
- renderFlashInsights({total,exec,att,off});
+ renderFlashInsights({total,exec,att,off,periodStatusTotal});
  renderFlashHistory();
 }
 
