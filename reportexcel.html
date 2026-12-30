@@ -10,6 +10,8 @@
 :root{--navy:#10234b;--blue:#174a9b;--red:#e51f3d;--orange:#e6a04a;--green:#26815f;--ink:#253246;--muted:#788397;--line:#e6eaf0;--bg:#f3f5f8}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--ink);padding:20px 24px}
+/* SIDEBAR DE NAVEGAÇÃO E FILTRO RÁPIDO */
+body{padding-left:218px}.quick-sidebar{position:fixed;z-index:50;left:14px;top:14px;bottom:14px;width:184px;background:#102b50;color:#fff;border-radius:12px;padding:17px 13px;box-shadow:0 8px 24px #10234b25;display:flex;flex-direction:column;gap:14px;overflow:hidden}.quick-sidebar-brand{font-size:11px;font-weight:900;letter-spacing:1px;line-height:1.4;color:#fff}.quick-sidebar-brand span{display:block;color:#9db8d3;font-size:9px;font-weight:700;margin-top:3px}.quick-sidebar-label{font-size:9px;letter-spacing:1px;color:#a9bfd5;font-weight:800;text-transform:uppercase;margin-bottom:7px}.quick-nav{display:grid;gap:5px}.quick-nav a{display:block;padding:9px 10px;border-radius:6px;color:#e8f1fa;text-decoration:none;font-size:11px;font-weight:700;background:#ffffff0b}.quick-nav a:hover{background:#ffffff20}.quick-date-tools{display:grid;gap:7px}.quick-date-tools input{width:100%;min-width:0;border:1px solid #55718f;border-radius:6px;padding:8px;background:#fff;color:#173451;font-size:11px}.quick-date-tools button,.quick-date-list button{border:0;border-radius:6px;padding:8px;background:#e6f0f8;color:#123e5b;font-size:10px;font-weight:800;cursor:pointer}.quick-date-tools button:hover,.quick-date-list button:hover{background:#fff}.quick-date-list{display:grid;gap:5px;overflow-y:auto;min-height:0;padding-right:3px}.quick-date-list button{display:flex;justify-content:space-between;gap:6px;text-align:left}.quick-date-list button.active{background:#e51f3d;color:#fff}.quick-date-list small{font-size:9px;opacity:.8}.quick-sidebar-hint{margin-top:auto;color:#9db8d3;font-size:9px;line-height:1.4}@media(max-width:900px){body{padding:12px}.quick-sidebar{position:relative;left:auto;top:auto;bottom:auto;width:100%;height:auto;margin-bottom:14px}.quick-nav{grid-template-columns:repeat(4,minmax(0,1fr))}.quick-date-list{display:flex;overflow-x:auto;overflow-y:hidden}.quick-date-list button{flex:0 0 auto;min-width:90px}.quick-sidebar-hint{display:none}}
 .wrap{width:100%;max-width:1600px;margin:auto}
 header{min-height:145px;border-radius:13px;background:linear-gradient(105deg,#0d2045,#142e61 57%,#234b7c);display:flex;align-items:center;justify-content:space-between;overflow:hidden;position:relative;color:white;padding:18px 28px;box-shadow:0 5px 18px #10234b20}
 .brand{display:flex;align-items:center;gap:22px;z-index:2;position:relative;max-width:75%}
@@ -229,6 +231,13 @@ header,.card,.bar,thead th,.group td,.grand td{print-color-adjust:exact;-webkit-
 </style>
 </head>
 <body>
+<aside class="quick-sidebar" aria-label="Navegação e filtro rápido">
+ <div class="quick-sidebar-brand">CT LOS <span>PAINEL DE NAVEGAÇÃO</span></div>
+ <div><div class="quick-sidebar-label">Ir para seção</div><nav class="quick-nav"><a href="#report">Resumo</a><a href="#distributionReport">Distribuição</a><a href="#flashReport">Flash report</a><a href="#historySection">Histórico</a></nav></div>
+ <div><div class="quick-sidebar-label">Filtro rápido por data</div><div class="quick-date-tools"><input type="date" id="quickDate"><button type="button" onclick="applyQuickDate()">Consultar data</button><button type="button" onclick="clearQuickDate()">Ver todos os dias</button></div></div>
+ <div style="min-height:0;display:flex;flex-direction:column;flex:1"><div class="quick-sidebar-label">Dias disponíveis</div><div class="quick-date-list" id="quickDateList"><span style="font-size:10px;color:#a9bfd5">Importe uma planilha para listar as datas.</span></div></div>
+ <div class="quick-sidebar-hint">Selecione um dia para filtrar os relatórios. Use os atalhos para navegar pelas seções.</div>
+</aside>
 <div class="wrap">
 <header>
 <div class="brand">
@@ -394,7 +403,7 @@ header,.card,.bar,thead th,.group td,.grand td{print-color-adjust:exact;-webkit-
 <div class="flash-actions"><button onclick="exportFlashReport()">Exportar flash report em imagem</button><button class="pdf" onclick="printFlashReport()">Exportar flash report em PDF</button></div>
 </section>
 
-<section class="history">
+<section class="history" id="historySection">
 <h3>Histórico local de relatórios</h3>
 <div class="historygrid">
 <input id="searchPlate" placeholder="Pesquisar placa">
@@ -806,6 +815,35 @@ function populateOperationFilter(){
  else{selectedOperation='';select.value='';}
 }
 
+function getAvailableDistributionDates(){
+ const days=new Set();
+ records.forEach(r=>(r.rows||[]).forEach(v=>{
+  const dates=Array.isArray(v.registeredDates)&&v.registeredDates.length?v.registeredDates:(v.registeredDate?[v.registeredDate]:[]);
+  dates.forEach(value=>{const day=String(value||'').slice(0,10);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(day))days.add(day);});
+ }));
+ return [...days].sort((a,b)=>b.localeCompare(a));
+}
+function renderQuickDateList(){
+ const list=$('quickDateList');if(!list)return;
+ const days=getAvailableDistributionDates();
+ if(!days.length){list.innerHTML='<span style="font-size:10px;color:#a9bfd5">Nenhuma data disponível.</span>';return;}
+ const selected=$('dateFrom').value&&$('dateFrom').value===$('dateTo').value?$('dateFrom').value:'';
+ list.innerHTML=days.map(day=>{
+  const [y,m,d]=day.split('-');
+  return '<button type="button" class="'+(selected===day?'active':'')+'" onclick="applyQuickDate(\\''+day+'\\')"><span>'+d+'/'+m+'/'+y+'</span><small>Filtrar</small></button>';
+ }).join('');
+}
+function applyQuickDate(day){
+ const value=day||$('quickDate').value;
+ if(!value)return alert('Selecione uma data para consultar.');
+ $('dateFrom').value=value;$('dateTo').value=value;$('quickDate').value=value;
+ applyFilters();
+ $('distributionReport').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function clearQuickDate(){
+ $('quickDate').value='';$('dateFrom').value='';$('dateTo').value='';applyFilters();renderQuickDateList();
+ $('distributionReport').scrollIntoView({behavior:'smooth',block:'start'});
+}
 function applyFilters(){
  selectedClient=$('clientFilter').value||'';
  selectedOperation=$('operationFilter').value||'';
