@@ -98,6 +98,7 @@ footer span:last-child{font-weight:normal;color:#7c8794}
 .dist-chart-heading span{font-size:11px;color:#6c8799}
 .chart-wrap{width:100%;position:relative}
 #distributionChart{display:block;width:100%;height:460px}
+.dist-compare{margin:18px 0 4px;background:#fff;border:1px solid #cfe0eb;border-radius:9px;overflow:hidden}.dist-compare-title{padding:12px 15px;background:#d8eaf4;color:#123e5b;font-size:13px;font-weight:800}.dist-compare table{width:100%;min-width:0;border-collapse:collapse;font-size:12px}.dist-compare th{background:#104b70;color:#fff;padding:11px 12px;text-align:center}.dist-compare th:first-child,.dist-compare td:first-child{text-align:left}.dist-compare td{padding:11px 12px;text-align:center;border-bottom:1px solid #e5edf2;color:#24465d;font-weight:700}.dist-compare tr:last-child td{background:#edf4f8;border-bottom:0;font-weight:900}.dist-compare .compare-delta{color:#174a9b}.dist-compare-empty{padding:15px;text-align:center;color:#66839a;font-size:12px}@media(max-width:600px){.dist-compare table{font-size:10px}.dist-compare th,.dist-compare td{padding:9px 6px}}
 .dist-legend{display:flex;justify-content:center;align-items:center;gap:32px;flex-wrap:wrap;padding:15px 0 8px}
 .legend-item{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:bold;color:#0d3e60}
 .legend-dot{width:15px;height:15px;border-radius:4px}
@@ -311,6 +312,12 @@ header,.card,.bar,thead th,.group td,.grand td{print-color-adjust:exact;-webkit-
 <div class="chart-wrap" id="chartWrap">
 <canvas id="distributionChart"></canvas>
 <div class="dist-empty" id="distEmpty">Importe uma planilha para visualizar a distribuição operacional da frota.</div>
+</div>
+<div class="dist-compare" id="distCompare">
+<div class="dist-compare-title">COMPARATIVO DIÁRIO — ÚLTIMOS DOIS DIAS COM DADOS</div>
+<div class="tablebox" style="border:0;border-radius:0">
+<table><thead id="distCompareHead"><tr><th>INDICADOR</th><th>DIA ANTERIOR</th><th>DIA MAIS RECENTE</th><th>VARIAÇÃO</th></tr></thead><tbody id="distCompareBody"><tr><td colspan="4" class="dist-compare-empty">Aguardando dados.</td></tr></tbody></table>
+</div>
 </div>
 <div class="dist-legend">
 <div class="legend-item"><span class="legend-dot legend-exec"></span>Em Execução</div>
@@ -1068,6 +1075,7 @@ function renderDistribution(){
   $('distTotal').textContent='0';$('distTotalDate').textContent='--/--';
   $('distExec').textContent='0';$('distAtt').textContent='0';$('distOff').textContent='0';$('distKpiTotal').textContent='0';
   $('distExecPct').textContent='0,0% da frota';$('distAttPct').textContent='0,0% da frota';$('distOffPct').textContent='0,0% da frota';
+  $('distCompareBody').innerHTML='<tr><td colspan="4" class="dist-compare-empty">Sem dados para comparar.</td></tr>';
   return;
  }
  canvas.style.display='block';empty.style.display='none';
@@ -1088,6 +1096,14 @@ function renderDistribution(){
  $('distOffPct').textContent=latest.offPct.toFixed(1).replace('.',',')+'% da frota';
  $('distTotal').textContent=latest.total.toLocaleString('pt-BR');
  $('distTotalDate').textContent=last.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+ const previous=chartData.length>1?chartData[chartData.length-2]:null;
+ const comparisonRows=[['Em execução','exec'],['Em atenção','att'],['Indisponíveis','off'],['Total de veículos','total']];
+ $('distCompareHead').innerHTML='<tr><th>INDICADOR</th><th>'+(previous?fmt(previous.date):'DIA ANTERIOR')+'</th><th>'+fmt(latest.date)+'</th><th>VARIAÇÃO</th></tr>';
+ $('distCompareBody').innerHTML=comparisonRows.map(([label,key])=>{
+  const oldValue=previous?previous[key]:0,newValue=latest[key],delta=previous?newValue-oldValue:newValue;
+  const deltaText=(delta>0?'+':'')+delta.toLocaleString('pt-BR');
+  return '<tr><td>'+label+'</td><td>'+(previous?oldValue.toLocaleString('pt-BR'):'—')+'</td><td>'+newValue.toLocaleString('pt-BR')+'</td><td class="compare-delta">'+(previous?deltaText:'—')+'</td></tr>';
+ }).join('');
  drawDistributionChart(chartData);
 }
 
