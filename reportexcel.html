@@ -1214,8 +1214,30 @@ async function exportDistribution(){
 
 /* FLASH REPORT | DISTRIBUIÇÃO OPERACIONAL DA FROTA */
 function getFlashRows(){
- // Mantém todos os registros do período para acumular os status dia a dia.
- return rows.map(v=>({...v,group:v.group||group(v.status||''),unit:v.unit||'OUTRAS'}));
+ // Expande cada veículo por data da planilha para acumular os status
+ // em todos os dias selecionados, sem perder a identificação da placa.
+ const dateFrom=$('dateFrom').value,dateTo=$('dateTo').value;
+ const expanded=[];
+ rows.forEach(v=>{
+  const sourceDates=Array.isArray(v.registeredDates)&&v.registeredDates.length
+   ?v.registeredDates
+   :(v.registeredDate?[v.registeredDate]:[]);
+  const dates=[...new Set(sourceDates.map(value=>String(value||'').slice(0,10)).filter(day=>
+   (!dateFrom||day>=dateFrom)&&(!dateTo||day<=dateTo)
+  ))];
+  if(dates.length){
+   dates.forEach(day=>expanded.push({
+    ...v,
+    registeredDate:day,
+    registeredDates:[day],
+    group:v.group||group(v.status||''),
+    unit:v.unit||'OUTRAS'
+   }));
+  }else if(!sourceDates.length&&!dateFrom&&!dateTo){
+   expanded.push({...v,group:v.group||group(v.status||''),unit:v.unit||'OUTRAS'});
+  }
+ });
+ return expanded;
 }
 function countUniqueFlashVehicles(data){
  // O cartão Total de veículos considera cada placa apenas uma vez no período.
