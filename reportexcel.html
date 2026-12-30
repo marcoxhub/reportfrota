@@ -76,6 +76,13 @@ tbody tr:last-child td{border-bottom:0}
 .group.attention td:first-child{border-left-color:var(--orange)}
 .group.offline td:first-child{border-left-color:var(--red)}
 .sub td:first-child{padding-left:30px;color:#4e5968}
+.status-expand-btn{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;margin-right:8px;border:1px solid #9aabc0;border-radius:5px;background:#fff;color:#173e65;font-size:16px;font-weight:800;line-height:1;cursor:pointer;vertical-align:middle}
+.status-expand-btn:hover{background:#eaf2fc;border-color:#174a9b}
+.status-plates-detail td{padding:10px 16px 12px 42px!important;background:#f7f9fc!important;color:#334155!important;text-align:left!important}
+.status-plates-list{display:flex;flex-wrap:wrap;gap:7px}
+.status-plate-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #d9e2ed;border-radius:6px;background:#fff;font-size:11px;color:#334155}
+.status-plate-chip strong{color:#173e65}
+.status-plates-empty{font-size:11px;color:#78879a}
 .total-col{background:#edf2fa!important;font-weight:bold;border-left:1px solid #bfcce0;border-right:1px solid #bfcce0}
 thead .total-col{background:#193c79!important;color:white}
 .grand td{background:#10234b;color:white;font-size:15px;font-weight:bold;padding:13px 12px}
@@ -908,6 +915,33 @@ function clearFilters(){
 }
 
 /* RELATÓRIO PRINCIPAL */
+function toggleStatusPlates(button){
+ const row=button.closest('tr');
+ const next=row&&row.nextElementSibling;
+ if(next&&next.classList.contains('status-plates-detail')){
+  next.remove();button.textContent='+';button.setAttribute('aria-expanded','false');return;
+ }
+ const status=button.getAttribute('data-status')||'';
+ const matches=rows.filter(v=>String(v.status||'').trim()===status).slice()
+  .sort((a,b)=>String(a.plate||'').localeCompare(String(b.plate||''),'pt-BR'));
+ const detail=document.createElement('tr');detail.className='status-plates-detail';
+ const cell=document.createElement('td');cell.colSpan=5;
+ if(matches.length){
+  const list=document.createElement('div');list.className='status-plates-list';
+  matches.forEach(v=>{
+   const chip=document.createElement('span');chip.className='status-plate-chip';
+   const plate=document.createElement('strong');plate.textContent=v.plate||'PLACA NÃO INFORMADA';
+   const unit=document.createElement('span');unit.textContent=v.unit||'OUTRAS';
+   chip.append(plate,unit);list.appendChild(chip);
+  });
+  cell.appendChild(list);
+ }else{
+  const empty=document.createElement('span');empty.className='status-plates-empty';empty.textContent='Nenhuma placa encontrada para este status.';cell.appendChild(empty);
+ }
+ detail.appendChild(cell);row.insertAdjacentElement('afterend',detail);
+ button.textContent='−';button.setAttribute('aria-expanded','true');
+}
+
 function render(record){
  const total=rows.length;
  const counts={exec:0,attention:0,offline:0};
@@ -950,7 +984,7 @@ function render(record){
   statuses.forEach(s=>{
    const vals=units.map(u=>matrix[key][s][u]||0);
    const sum=vals.reduce((a,b)=>a+b,0);
-   html+=`<tr class="sub"><td>${s}</td>${vals.map(v=>`<td>${v||'–'}</td>`).join('')}<td class="total-col">${sum}</td></tr>`;
+   html+=`<tr class="sub"><td><button type="button" class="status-expand-btn" aria-label="Mostrar placas de ${escapeHtml(s)}" aria-expanded="false" onclick="toggleStatusPlates(this)" data-status="${escapeHtml(s)}">+</button>${escapeHtml(s)}</td>${vals.map(v=>`<td>${v||'–'}</td>`).join('')}<td class="total-col">${sum}</td></tr>`;
   });
  });
  const totals=units.map(u=>rows.filter(r=>r.unit===u).length);
