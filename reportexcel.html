@@ -45,7 +45,7 @@ input[type=file]{display:none}
 .bar{height:13px;border-radius:20px;overflow:hidden;background:#e8edf4;display:flex;margin-bottom:16px}
 .bar span{height:100%}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:22px}
-.card{min-height:82px;border:1px solid #e8ebef;border-left:4px solid var(--blue);border-radius:8px;display:flex;align-items:center;padding:13px 17px;gap:14px;background:linear-gradient(100deg,#f7faff,#fff);box-shadow:0 2px 5px #13264b08}
+.card{position:relative;min-height:82px;border:1px solid #e8ebef;border-left:4px solid var(--blue);border-radius:8px;display:flex;align-items:center;padding:13px 17px;gap:14px;background:linear-gradient(100deg,#f7faff,#fff);box-shadow:0 2px 5px #13264b08}
 .card.att{border-left-color:var(--orange);background:linear-gradient(100deg,#fffaf2,#fff)}
 .card.off{border-left-color:var(--red);background:linear-gradient(100deg,#fff6f7,#fff)}
 .num{font-size:38px;line-height:1;font-weight:bold;color:var(--blue)}
@@ -53,6 +53,16 @@ input[type=file]{display:none}
 .card-label{font-size:13px;font-weight:bold;color:#303b4b}
 .percent{margin-left:auto;font-size:13px;font-weight:bold;color:#52647f}
 .att .percent{color:#c18a3e}.off .percent{color:#c63b50}
+.card.hover-enabled{cursor:help}
+.card-hover-list{display:none;position:absolute;left:0;top:calc(100% + 7px);width:100%;min-width:260px;max-height:280px;overflow-y:auto;z-index:100;background:#fff;border:1px solid #cbd7e7;border-radius:9px;box-shadow:0 12px 28px #10234b30;padding:12px;text-align:left}
+.card.hover-enabled:hover .card-hover-list,.card.hover-enabled:focus-within .card-hover-list{display:block}
+.card-hover-title{font-size:12px;font-weight:800;color:#173b68;margin-bottom:9px;padding-bottom:7px;border-bottom:1px solid #e5ebf3}
+.card-hover-item{display:grid;grid-template-columns:85px 1fr;gap:7px;padding:7px 3px;border-bottom:1px solid #edf1f6;font-size:11px;line-height:1.35}
+.card-hover-item:last-child{border-bottom:0}
+.card-hover-plate{font-weight:800;color:#173b68}
+.card-hover-meta{color:#64748b}
+.card-hover-empty{font-size:11px;color:#64748b;padding:5px 0}
+
 .section-title{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px;font-weight:bold;font-size:15px;color:#222d3d}
 .section-title small{font-size:11px;color:#8892a0;font-weight:normal}
 .tablebox{overflow-x:auto;border:1px solid #e1e6ee;border-radius:8px}
@@ -297,9 +307,9 @@ header,.card,.bar,thead th,.group td,.grand td{print-color-adjust:exact;-webkit-
 <span id="barOff" style="background:#e51f3d;width:0"></span>
 </div>
 <div class="cards">
-<div class="card"><span class="num" id="exec">0</span><span class="card-label">Em execução</span><span class="percent" id="execPct">0,0%</span></div>
-<div class="card att"><span class="num" id="att">0</span><span class="card-label">Em atenção</span><span class="percent" id="attPct">0,0%</span></div>
-<div class="card off"><span class="num" id="off">0</span><span class="card-label">Indisponíveis</span><span class="percent" id="offPct">0,0%</span></div>
+<div class="card hover-enabled"><span class="num" id="exec">0</span><span class="card-label">Em execução</span><span class="percent" id="execPct">0,0%</span><div class="card-hover-list" id="execHoverList"></div></div>
+<div class="card att hover-enabled"><span class="num" id="att">0</span><span class="card-label">Em atenção</span><span class="percent" id="attPct">0,0%</span><div class="card-hover-list" id="attHoverList"></div></div>
+<div class="card off hover-enabled"><span class="num" id="off">0</span><span class="card-label">Indisponíveis</span><span class="percent" id="offPct">0,0%</span><div class="card-hover-list" id="offHoverList"></div></div>
 </div>
 <div class="section-title"><span>Distribuição por status e unidade</span><small>Quantidade de veículos</small></div>
 <div class="tablebox">
@@ -896,6 +906,32 @@ function clearFilters(){
 }
 
 /* RELATÓRIO PRINCIPAL */
+function renderStatusHoverLists(){
+ const configs=[
+  ['execHoverList','exec','Em execução'],
+  ['attHoverList','attention','Em atenção'],
+  ['offHoverList','offline','Indisponíveis']
+ ];
+ configs.forEach(([id,group,label])=>{
+  const box=$(id); if(!box)return;
+  box.replaceChildren();
+  const title=document.createElement('div');
+  title.className='card-hover-title';
+  const matches=rows.filter(r=>r.group===group).sort((a,b)=>String(a.plate||'').localeCompare(String(b.plate||''),'pt-BR'));
+  title.textContent=label+' • '+matches.length+' veículo(s)';
+  box.appendChild(title);
+  if(!matches.length){
+   const empty=document.createElement('div');empty.className='card-hover-empty';empty.textContent='Nenhum veículo nesta situação.';box.appendChild(empty);return;
+  }
+  matches.forEach(r=>{
+   const item=document.createElement('div');item.className='card-hover-item';
+   const plate=document.createElement('span');plate.className='card-hover-plate';plate.textContent=r.plate||'SEM PLACA';
+   const meta=document.createElement('span');meta.className='card-hover-meta';meta.textContent=(r.status||'Status não informado')+' • '+(r.unit||'Unidade não informada');
+   item.append(plate,meta);box.appendChild(item);
+  });
+ });
+}
+
 function render(record){
  const total=rows.length;
  const counts={exec:0,attention:0,offline:0};
@@ -913,6 +949,7 @@ function render(record){
   $(id).textContent=counts[k]||0;
   $(id+'Pct').textContent=pct(counts[k]||0);
  });
+ renderStatusHoverLists();
  $('barExec').style.width=(total?counts.exec/total*100:0)+'%';
  $('barAtt').style.width=(total?counts.attention/total*100:0)+'%';
  $('barOff').style.width=(total?counts.offline/total*100:0)+'%';
