@@ -253,7 +253,7 @@ header,.card,.bar,thead th,.group td,.grand td{print-color-adjust:exact;-webkit-
 
 <div class="toolbar">
 <label class="filebtn" for="excel">Importar Excel</label>
-<input id="excel" type="file" accept=".xlsx,.xls,.csv">
+<input id="excel" type="file" accept=".xlsx,.xls,.csv" onchange="importExcelSelected(event)">
 <button onclick="exportImportedFile()">Exportar planilha importada</button>
 <button onclick="exportImage()">Exportar imagem</button>
 <button onclick="window.print()">Exportar PDF</button>
@@ -642,7 +642,7 @@ function req(mode,op,val){
 }
 
 /* IMPORTAÇÃO EXCEL: PROCESSA TODAS AS ABAS VÁLIDAS */
-$('excel').addEventListener('change',async e=>{
+window.importExcelSelected=async e=>{
  const f=e.target.files[0];
  if(!f)return;
  const message=$('message');
@@ -734,7 +734,7 @@ $('excel').addEventListener('change',async e=>{
  }finally{
   e.target.value='';
  }
-});
+};
 
 async function exportImportedFile(){
  try{
