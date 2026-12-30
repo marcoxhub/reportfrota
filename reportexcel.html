@@ -1026,36 +1026,39 @@ async function exportImage(){
 
 /* DISTRIBUIÇÃO HISTÓRICA */
 function distributionData(){
- return records.filter(r=>Array.isArray(r.rows)&&r.rows.length).map(r=>{
-  let reportRows=r.rows.map(v=>{
+ const byDate=new Map();
+ const dateFrom=$('dateFrom').value,dateTo=$('dateTo').value;
+ records.filter(r=>Array.isArray(r.rows)&&r.rows.length).forEach(r=>{
+  r.rows.forEach(v=>{
    const dates=Array.isArray(v.registeredDates)&&v.registeredDates.length
     ?v.registeredDates
     :(v.registeredDate?[v.registeredDate]:[]);
-   return {
-    ...v,
-    client:v.client||extractClientFromLocal(v.local),
-    group:v.group||group(v.status||''),
-    unit:v.unit||'OUTRAS',
-    operation:String(v.operation||'').trim().toUpperCase(),
-    registeredDate:v.registeredDate||dates[0]||'',
-    registeredDates:dates
-   };
+   const client=(v.client||extractClientFromLocal(v.local)||'').toUpperCase();
+   const operation=String(v.operation||'').trim().toUpperCase();
+   if(selectedClient&&client!==selectedClient)return;
+   if(selectedOperation&&operation!==selectedOperation)return;
+   const statusGroup=v.group||group(v.status||'');
+   const uniqueDates=[...new Set(dates.map(value=>String(value||'').slice(0,10)).filter(Boolean))];
+   uniqueDates.forEach(day=>{
+    if(dateFrom&&day<dateFrom)return;
+    if(dateTo&&day>dateTo)return;
+    if(!byDate.has(day))byDate.set(day,{exec:0,att:0,off:0,total:0});
+    const item=byDate.get(day);
+    item.total++;
+    if(statusGroup==='exec')item.exec++;
+    else if(statusGroup==='offline')item.off++;
+    else item.att++;
+   });
   });
-
-  if(selectedClient)reportRows=reportRows.filter(v=>(v.client||'').toUpperCase()===selectedClient);
-  if(selectedOperation)reportRows=reportRows.filter(v=>(v.operation||'').toUpperCase()===selectedOperation);
-
-  const dateFrom=$('dateFrom').value,dateTo=$('dateTo').value;
-  if(dateFrom||dateTo)reportRows=reportRows.filter(v=>matchesDateRange(v,dateFrom,dateTo));
-
-  const total=reportRows.length;
-  const exec=reportRows.filter(v=>v.group==='exec').length;
-  const att=reportRows.filter(v=>v.group==='attention').length;
-  const off=reportRows.filter(v=>v.group==='offline').length;
-  return {date:new Date(r.createdAt),exec,att,off,total,execPct:total?exec/total*100:0,attPct:total?att/total*100:0,offPct:total?off/total*100:0};
- }).filter(item=>item.total>0).sort((a,b)=>a.date-b.date);
+ });
+ return [...byDate.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([day,item])=>({
+  date:new Date(day+'T12:00:00'),
+  exec:item.exec,att:item.att,off:item.off,total:item.total,
+  execPct:item.total?item.exec/item.total*100:0,
+  attPct:item.total?item.att/item.total*100:0,
+  offPct:item.total?item.off/item.total*100:0
+ }));
 }
-
 function renderDistribution(){
  const data=distributionData(),canvas=$('distributionChart'),empty=$('distEmpty');
  if(!data.length){
