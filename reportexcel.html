@@ -906,6 +906,22 @@ function clearFilters(){
 }
 
 /* RELATÓRIO PRINCIPAL */
+function getUniquePlateRows(source){
+ const byPlate=new Map();
+ const withoutPlate=[];
+ (source||[]).forEach((r,index)=>{
+  const plate=String(r.plate||'').trim().toUpperCase();
+  if(!plate){withoutPlate.push(r);return;}
+  const dates=[...(Array.isArray(r.registeredDates)?r.registeredDates:[]),r.registeredDate||''].filter(Boolean).map(String).sort();
+  const latestDate=dates[dates.length-1]||'';
+  const previous=byPlate.get(plate);
+  if(!previous||latestDate>=previous.latestDate){
+   byPlate.set(plate,{row:r,latestDate,index});
+  }
+ });
+ return [...byPlate.values()].sort((a,b)=>a.index-b.index).map(item=>item.row).concat(withoutPlate);
+}
+
 function renderStatusHoverLists(){
  const configs=[
   ['execHoverList','exec','Em execução'],
@@ -917,7 +933,7 @@ function renderStatusHoverLists(){
   box.replaceChildren();
   const title=document.createElement('div');
   title.className='card-hover-title';
-  const matches=rows.filter(r=>r.group===group).sort((a,b)=>String(a.plate||'').localeCompare(String(b.plate||''),'pt-BR'));
+  const matches=getUniquePlateRows(rows).filter(r=>r.group===group).sort((a,b)=>String(a.plate||'').localeCompare(String(b.plate||''),'pt-BR'));
   title.textContent=label+' • '+matches.length+' veículo(s)';
   box.appendChild(title);
   if(!matches.length){
@@ -933,10 +949,11 @@ function renderStatusHoverLists(){
 }
 
 function render(record){
- const total=rows.length;
+ const summaryRows=getUniquePlateRows(rows);
+ const total=summaryRows.length;
  const counts={exec:0,attention:0,offline:0};
  const matrix={};
- rows.forEach(r=>{
+ summaryRows.forEach(r=>{
   counts[r.group]=(counts[r.group]||0)+1;
   if(!matrix[r.group])matrix[r.group]={};
   if(!matrix[r.group][r.status])matrix[r.group][r.status]={};
@@ -970,7 +987,7 @@ function render(record){
    html+=`<tr class="sub"><td><button type="button" class="status-expand-btn" data-status="${encodeURIComponent(s)}" aria-label="Expandir placas de ${s}" title="Clique para ver as placas" style="display:inline-flex!important;align-items:center;justify-content:center;margin-right:9px;width:26px;height:26px;min-width:26px;border:1px solid #174a9b;border-radius:6px;background:#174a9b;color:#fff;font-size:18px;line-height:1;font-weight:900;cursor:pointer;vertical-align:middle">+</button><span>${s}</span></td>${vals.map(v=>`<td>${v||'–'}</td>`).join('')}<td class="total-col">${sum}</td></tr>`;
   });
  });
- const totals=units.map(u=>rows.filter(r=>r.unit===u).length);
+ const totals=units.map(u=>summaryRows.filter(r=>r.unit===u).length);
  html+=`<tr class="grand"><td>Total geral</td>${totals.map(v=>`<td>${v}</td>`).join('')}<td class="total-col">${total}</td></tr>`;
  if(!total)html='<tr><td colspan="5" style="text-align:center;color:#8a94a3;padding:25px">Nenhum veículo encontrado para os filtros selecionados.</td></tr>';
  $('tbody').innerHTML=html;
@@ -988,7 +1005,7 @@ function toggleStatusPlates(button){
  }
  document.querySelectorAll('#tbody .status-plates-detail').forEach(el=>el.remove());
  document.querySelectorAll('#tbody .status-expand-btn').forEach(el=>{el.textContent='+';el.setAttribute('aria-label','Expandir placas');});
- const matches=rows.filter(r=>String(r.status||'')===status).sort((a,b)=>String(a.plate||'').localeCompare(String(b.plate||''),'pt-BR'));
+ const matches=getUniquePlateRows(rows).filter(r=>String(r.status||'')===status).sort((a,b)=>String(a.plate||'').localeCompare(String(b.plate||''),'pt-BR'));
  const detail=document.createElement('tr');
  detail.className='status-plates-detail';
  const cell=document.createElement('td');
